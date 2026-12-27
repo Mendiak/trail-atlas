@@ -472,7 +472,7 @@ export default function AtlasApp({
               goWorld();
             }}
             className="group flex shrink-0 items-center gap-2.5"
-            title="Trail Atlas — home"
+            title="Trail Atlas - home"
           >
             <IconMountain size={26} className="text-ink transition group-hover:opacity-60" />
             {view === "world" ? (
@@ -480,7 +480,7 @@ export default function AtlasApp({
                 Trail <span className="italic">Atlas</span>
               </h1>
             ) : (
-              <span className="font-serif text-[23px] leading-none tracking-[-0.01em] text-ink sm:text-[25px]">
+              <span className="hidden font-serif text-[23px] leading-none tracking-[-0.01em] text-ink sm:inline sm:text-[25px]">
                 Trail <span className="italic">Atlas</span>
               </span>
             )}

@@ -32,7 +32,7 @@ let cache = { dataset: DATASET, spacingM: SPACING, count: samples.length, elevat
 if (fs.existsSync(cacheFile)) {
   const prev = JSON.parse(fs.readFileSync(cacheFile, "utf8"));
   if (prev.dataset === DATASET && prev.count === samples.length) cache = { ...cache, ...prev };
-  else console.log("Cache mismatch (route or spacing changed) — starting over.");
+  else console.log("Cache mismatch (route or spacing changed) - starting over.");
   if (cache.elevations.length) console.log(`Resuming: ${cache.elevations.length}/${samples.length} already fetched.`);
 }
 
@@ -80,7 +80,7 @@ const nulls = cache.elevations.filter((e) => e === null).length;
 fs.writeFileSync(
   cacheFile,
   JSON.stringify({
-    source: "OpenTopoData (https://www.opentopodata.org) — dataset EU-DEM v1.1",
+    source: "OpenTopoData (https://www.opentopodata.org) - dataset EU-DEM v1.1",
     dataset: DATASET,
     license: "EU-DEM v1.1 © European Union, Copernicus Land Monitoring Service (EEA)",
     resolution: "25 m",

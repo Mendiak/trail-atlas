@@ -23,7 +23,7 @@ export default function Home() {
           {catalog.routes.map((route) => (
             <li key={route.slug}>
               <Link href={`/trails/${route.slug}`}>
-                {route.name} — {route.countries.join(", ")}
+                {route.name} - {route.countries.join(", ")}
               </Link>
             </li>
           ))}

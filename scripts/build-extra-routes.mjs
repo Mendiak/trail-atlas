@@ -127,7 +127,7 @@ async function fetchElevations(slug, dataset, samples) {
   if (fs.existsSync(cacheFile)) {
     const prev = JSON.parse(fs.readFileSync(cacheFile, "utf8"));
     if (prev.key === cacheKey) cache = prev;
-    else console.log(`  elevation cache mismatch for ${slug} — refetching`);
+    else console.log(`  elevation cache mismatch for ${slug} - refetching`);
   }
   const BATCH = 100;
   while (cache.elevations.length < samples.length) {
@@ -228,8 +228,8 @@ function buildStages(cfg, ctx) {
   const relLabel = rels.map((r) => r.id).join(", ");
   const stageSource =
     plan.source === "osm-relations"
-      ? `OpenStreetMap (ODbL) — stage relations within superroute ${relLabel}`
-      : `OpenStreetMap (ODbL) — relation ${relLabel}`;
+      ? `OpenStreetMap (ODbL) - stage relations within superroute ${relLabel}`
+      : `OpenStreetMap (ODbL) - relation ${relLabel}`;
 
   const stages = [];
   for (let k = 0; k < nStages; k++) {
@@ -365,7 +365,14 @@ function pointInRing(lon, lat, ring) {
  * GeoJSON consumed by the map. Points are attached to the nearest route
  * sample (distance along the route, offset, stage).
  */
-function buildPois(slug, { samples, sampleStage, hasStages }) {
+/**
+ * Turn the raw Overpass extracts in data/raw/pois/<slug>/ (points.json,
+ * rivers.json, protected.json) into the POI GeoJSON consumed by the map.
+ * Elements are classified by their OSM tags, snapped to the nearest route
+ * sample (distance along the route, offset, stage) and kept only within the
+ * corridor radius of their layer.
+ */
+function buildPois(slug, { samples, sampleStage, hasStages, eleDisplay }) {
   const dir = path.join(poisDir, slug);
   const empty = { type: "FeatureCollection", features: [] };
   if (!fs.existsSync(dir)) return { pois: empty, poiCounts: {}, passLandmarks: [] };
@@ -383,7 +390,12 @@ function buildPois(slug, { samples, sampleStage, hasStages }) {
     return null;
   };
 
-  const cosLat = Math.cos((samples[0].lat * Math.PI) / 180) * 111320;
+  // Corridor radius (metres) kept for each POI category.
+  const MAX_OFFSET = {
+    peak: 2500, pass: 2500, refuge: 1500, accommodation: 1200, village: 1500,
+    lake: 2000, water: 300, transport: 1500, river: 1500,
+  };
+
   function nearestSample(lon, lat) {
     let best = Infinity, bi = 0;
     const kx = Math.cos((lat * Math.PI) / 180) * 111320;
@@ -411,8 +423,9 @@ function buildPois(slug, { samples, sampleStage, hasStages }) {
     if (!c || !name) return;
     const id = `osm-${el.type}-${el.id}`;
     if (seen.has(id)) return;
-    seen.add(id);
     const ns = nearestSample(c[0], c[1]);
+    if (ns.distanceM > MAX_OFFSET[category]) return;
+    seen.add(id);
     const ele = parseEle(el.tags?.ele) ?? extra.elevationM ?? null;
     features.push({
       type: "Feature",
@@ -440,7 +453,7 @@ function buildPois(slug, { samples, sampleStage, hasStages }) {
         name,
         category: "pass",
         distM: Math.round(ns.distM),
-        elevationM: ele ?? null,
+        elevationM: ele ?? Math.round(eleDisplay[ns.index] ?? 0),
         stage: ns.stage,
         lon: round(c[0], 5),
         lat: round(c[1], 5),
@@ -449,46 +462,45 @@ function buildPois(slug, { samples, sampleStage, hasStages }) {
     }
   }
 
-  // Peaks
-  for (const el of read("peaks")) {
-    if (el.type !== "node") continue;
-    pushPoint(tag(el, "name"), "peak", "summit", el);
+  const REFUGE_TYPES = new Set(["alpine_hut", "wilderness_hut", "camp_site"]);
+  const STAY_TYPES = new Set(["hotel", "guest_house", "hostel", "chalet", "apartment", "motel", "bed_and_breakfast"]);
+
+  // Classify every point-like element of points.json by its OSM tags.
+  for (const el of read("points")) {
+    const t = el.tags || {};
+    const name = tag(el, "name");
+    if (!name) continue;
+    if (t.natural === "peak") { pushPoint(name, "peak", "summit", el); continue; }
+    if (t.natural === "saddle" || t.mountain_pass === "yes") {
+      pushPoint(name, "pass", t.mountain_pass === "yes" || t.natural === "saddle" ? "pass" : "saddle", el);
+      continue;
+    }
+    if (REFUGE_TYPES.has(t.tourism)) {
+      pushPoint(name, "refuge", t.tourism, el, {
+        props: { operator: tag(el, "operator"), capacity: tag(el, "capacity"), openingHours: tag(el, "opening_hours") },
+      });
+      continue;
+    }
+    if (STAY_TYPES.has(t.tourism)) { pushPoint(name, "accommodation", t.tourism, el); continue; }
+    if (t.place === "village" || t.place === "town" || t.place === "hamlet") {
+      pushPoint(name, "village", t.place, el, { props: { population: tag(el, "population") } });
+      continue;
+    }
+    if ((t.natural === "water" && ["lake", "reservoir", "pond"].includes(t.water)) || t.landuse === "reservoir") {
+      pushPoint(name, "lake", t.water || "reservoir", el);
+      continue;
+    }
+    if (t.natural === "spring" || t.amenity === "drinking_water" || t.man_made === "water_tap") {
+      const type = t.natural === "spring" ? "spring" : t.amenity === "drinking_water" ? "drinking_water" : "water_tap";
+      pushPoint(tag(el, "name") || (type === "spring" ? "Spring" : type === "drinking_water" ? "Drinking water" : "Water tap"), "water", type, el);
+      continue;
+    }
+    if (["station", "halt"].includes(t.railway) || t.amenity === "bus_station" || t.highway === "bus_stop" || ["station", "cable_car", "gondola"].includes(t.aerialway)) {
+      const sub = t.railway || t.aerialway || t.amenity || t.highway || "stop";
+      pushPoint(name, "transport", sub, el);
+    }
   }
-  // Passes
-  for (const el of read("passes")) {
-    if (el.type !== "node") continue;
-    const sub = el.tags?.mountain_pass === "yes" || el.tags?.natural === "saddle" ? "pass" : "saddle";
-    pushPoint(tag(el, "name"), "pass", sub, el);
-  }
-  // Refuges (alpine huts, wilderness huts, campsites)
-  for (const el of read("refuges")) {
-    pushPoint(tag(el, "name"), "refuge", el.tags?.tourism, el, {
-      props: { operator: tag(el, "operator"), capacity: tag(el, "capacity"), openingHours: tag(el, "opening_hours") },
-    });
-  }
-  // Accommodation
-  for (const el of read("accommodation")) {
-    pushPoint(tag(el, "name"), "accommodation", el.tags?.tourism, el);
-  }
-  // Villages
-  for (const el of read("villages")) {
-    pushPoint(tag(el, "name"), "village", el.tags?.place, el, { props: { population: tag(el, "population") } });
-  }
-  // Lakes
-  for (const el of read("lakes")) {
-    pushPoint(tag(el, "name"), "lake", el.tags?.water || "lake", el);
-  }
-  // Water sources
-  for (const el of read("water")) {
-    const type = el.tags?.natural === "spring" ? "spring" : el.tags?.amenity === "drinking_water" ? "drinking_water" : "water_tap";
-    const name = tag(el, "name") || (type === "spring" ? "Spring" : type === "drinking_water" ? "Drinking water" : "Water tap");
-    pushPoint(name, "water", type, el);
-  }
-  // Transport
-  for (const el of read("transport")) {
-    const sub = el.tags?.railway || el.tags?.aerialway || el.tags?.amenity || el.tags?.highway || "stop";
-    pushPoint(tag(el, "name"), "transport", sub, el);
-  }
+
   // Rivers (lines)
   for (const el of read("rivers")) {
     if (!Array.isArray(el.geometry) || el.geometry.length < 2) continue;
@@ -496,10 +508,11 @@ function buildPois(slug, { samples, sampleStage, hasStages }) {
     if (!name) continue;
     const id = `osm-way-${el.id}`;
     if (seen.has(id)) continue;
-    seen.add(id);
     const coords = el.geometry.map((p) => [round(p.lon, 5), round(p.lat, 5)]);
     const mid = coords[Math.floor(coords.length / 2)];
     const ns = nearestSample(mid[0], mid[1]);
+    if (ns.distanceM > MAX_OFFSET.river) continue;
+    seen.add(id);
     features.push({
       type: "Feature",
       id,
@@ -512,6 +525,7 @@ function buildPois(slug, { samples, sampleStage, hasStages }) {
     });
     counts.river = (counts.river || 0) + 1;
   }
+
   // Protected areas (polygons kept only when they touch or contain the route)
   for (const el of read("protected")) {
     const name = tag(el, "name");
@@ -519,7 +533,6 @@ function buildPois(slug, { samples, sampleStage, hasStages }) {
     const rings = assembleProtected(el);
     if (!rings) continue;
     const outer = rings.map((r) => r[0]);
-    // proximity filter: any sample inside a ring, or any ring vertex within 1.5 km of the route
     let touches = false;
     for (const ring of outer) {
       for (let i = 0; i < samples.length && !touches; i += 8) {
@@ -565,18 +578,19 @@ function buildPois(slug, { samples, sampleStage, hasStages }) {
   return { pois: { type: "FeatureCollection", features }, poiCounts: counts, passLandmarks };
 }
 
+
 // ------------------------------------------------------------------- build
 
 async function buildRoute(slug) {
   const cfg = ROUTES[slug];
   if (!cfg) {
-    console.log(`- ${slug}: not in routes.config.mjs — skipped`);
+    console.log(`- ${slug}: not in routes.config.mjs - skipped`);
     return false;
   }
   const ds = DATASET_LABELS[cfg.dataset];
   const assembled = assembleMain(cfg);
   if (!assembled) {
-    console.log(`- ${slug}: missing ${cfg.mainFile}.json — skipped`);
+    console.log(`- ${slug}: missing ${cfg.mainFile}.json - skipped`);
     return false;
   }
   const { coords, gaps, rels } = assembled;
@@ -634,7 +648,7 @@ async function buildRoute(slug) {
       uncoveredLengthM: Math.round(va.droppedLengthM || 0),
       bbox: bbox(va.coords),
       coords: simplify(va.coords, 8).map(([lon, lat]) => [round(lon, 5), round(lat, 5)]),
-      sources: [`OpenStreetMap (ODbL) — relation ${vrel.id}`],
+      sources: [`OpenStreetMap (ODbL) - relation ${vrel.id}`],
     });
   }
 
@@ -646,7 +660,7 @@ async function buildRoute(slug) {
   const hasStages = stages.length > 0;
 
   // POIs + profile landmarks
-  const { pois, poiCounts, passLandmarks } = buildPois(slug, { samples, sampleStage, hasStages });
+  const { pois, poiCounts, passLandmarks } = buildPois(slug, { samples, sampleStage, hasStages, eleDisplay });
   const landmarks = [];
   {
     const seenLm = new Set();
@@ -726,7 +740,7 @@ async function buildRoute(slug) {
     valueNote: `Distance is calculated from OpenStreetMap route geometry. Elevation gain, loss and extrema are calculated from ${ds.short} sampled every 100 m and smoothed over 500 m; they are estimates, not official figures.`,
     sources: [
       {
-        name: `OpenStreetMap — ${rel.tags?.name || cfg.name} (relation${rels.length > 1 ? "s" : ""} ${rels.map((r) => r.id).join(", ")})`,
+        name: `OpenStreetMap - ${rel.tags?.name || cfg.name} (relation${rels.length > 1 ? "s" : ""} ${rels.map((r) => r.id).join(", ")})`,
         url: `https://www.openstreetmap.org/relation/${rel.id}`,
         license: "ODbL 1.0",
         accessed: new Date().toISOString().slice(0, 10),
@@ -773,7 +787,7 @@ async function buildRoute(slug) {
   fs.writeFileSync(path.join(outDir, "pois.geojson"), JSON.stringify(pois));
   fs.writeFileSync(path.join(interDir, `summary-${slug}.json`), JSON.stringify(summary));
   console.log(
-    `  built ${slug}: ${(route.distanceM / 1000).toFixed(1)} km · +${route.ascentM} m · −${route.descentM} m · ${route.minElevationM}–${route.maxElevationM} m · ${stages.length} stages · ${variants.length} variants · ${pois.features.length} POIs`,
+    `  built ${slug}: ${(route.distanceM / 1000).toFixed(1)} km · +${route.ascentM} m · −${route.descentM} m · ${route.minElevationM}-${route.maxElevationM} m · ${stages.length} stages · ${variants.length} variants · ${pois.features.length} POIs`,
   );
   if (gaps.length) {
     console.log(`  connector gaps (straight links between mapped pieces): ${gaps.length}, total ${(gaps.reduce((s, g) => s + g.distanceM, 0) / 1000).toFixed(1)} km`);

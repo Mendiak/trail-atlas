@@ -30,11 +30,11 @@ export const ROUTES = {
       "The GR 11, or Senda Pirenaica, traverses the entire Pyrenean range from the Cantabrian Sea at Cabo de Higuer to the Mediterranean at Cap de Creus, crossing the Basque Country, Navarre, Aragon, Andorra and Catalonia.",
     direction: "Cabo de Higuer → Cap de Creus (west → east)",
     links: [
-      { label: "FEEC — Sender del Pirineu (GR 11)", url: "https://senders.feec.cat/gr-11", kind: "official" },
-      { label: "Wikipedia — GR 11 (English)", url: "https://en.wikipedia.org/wiki/GR_11", kind: "wikipedia" },
-      { label: "Wikipedia — GR 11 (Spanish)", url: "https://es.wikipedia.org/wiki/GR_11", kind: "wikipedia" },
-      { label: "Wikipedia — GR 11 (Catalan)", url: "https://ca.wikipedia.org/wiki/GR_11", kind: "wikipedia" },
-      { label: "OpenStreetMap — GR 11 superroute", url: "https://www.openstreetmap.org/relation/10603082", kind: "osm" },
+      { label: "FEEC - Sender del Pirineu (GR 11)", url: "https://senders.feec.cat/gr-11", kind: "official" },
+      { label: "Wikipedia - GR 11 (English)", url: "https://en.wikipedia.org/wiki/GR_11", kind: "wikipedia" },
+      { label: "Wikipedia - GR 11 (Spanish)", url: "https://es.wikipedia.org/wiki/GR_11", kind: "wikipedia" },
+      { label: "Wikipedia - GR 11 (Catalan)", url: "https://ca.wikipedia.org/wiki/GR_11", kind: "wikipedia" },
+      { label: "OpenStreetMap - GR 11 superroute", url: "https://www.openstreetmap.org/relation/10603082", kind: "osm" },
     ],
   },
   tmb: {
@@ -91,10 +91,10 @@ export const ROUTES = {
       { file: "tmb-var-8", name: "Alternative route" },
     ],
     links: [
-      { label: "Autour du Mont-Blanc — official circuit portal", url: "https://www.autourdumontblanc.com/", kind: "official" },
-      { label: "Wikipedia — Tour du Mont Blanc (English)", url: "https://en.wikipedia.org/wiki/Tour_du_Mont_Blanc", kind: "wikipedia" },
-      { label: "Wikipédia — Tour du Mont-Blanc (français)", url: "https://fr.wikipedia.org/wiki/Tour_du_Mont-Blanc", kind: "wikipedia" },
-      { label: "OpenStreetMap — TMB superroute", url: "https://www.openstreetmap.org/relation/124456", kind: "osm" },
+      { label: "Autour du Mont-Blanc - official circuit portal", url: "https://www.autourdumontblanc.com/", kind: "official" },
+      { label: "Wikipedia - Tour du Mont Blanc (English)", url: "https://en.wikipedia.org/wiki/Tour_du_Mont_Blanc", kind: "wikipedia" },
+      { label: "Wikipédia - Tour du Mont-Blanc (français)", url: "https://fr.wikipedia.org/wiki/Tour_du_Mont-Blanc", kind: "wikipedia" },
+      { label: "OpenStreetMap - TMB superroute", url: "https://www.openstreetmap.org/relation/124456", kind: "osm" },
     ],
   },
   gr20: {
@@ -144,9 +144,9 @@ export const ROUTES = {
     ],
     links: [
       { label: "Parc naturel régional de Corse", url: "https://www.pnr.corsica/", kind: "official" },
-      { label: "Wikipedia — GR 20 (English)", url: "https://en.wikipedia.org/wiki/GR_20", kind: "wikipedia" },
-      { label: "Wikipédia — GR 20 (français)", url: "https://fr.wikipedia.org/wiki/Sentier_de_grande_randonn%C3%A9e_20", kind: "wikipedia" },
-      { label: "OpenStreetMap — GR 20 Principale", url: "https://www.openstreetmap.org/relation/12484370", kind: "osm" },
+      { label: "Wikipedia - GR 20 (English)", url: "https://en.wikipedia.org/wiki/GR_20", kind: "wikipedia" },
+      { label: "Wikipédia - GR 20 (français)", url: "https://fr.wikipedia.org/wiki/Sentier_de_grande_randonn%C3%A9e_20", kind: "wikipedia" },
+      { label: "OpenStreetMap - GR 20 Principale", url: "https://www.openstreetmap.org/relation/12484370", kind: "osm" },
     ],
   },
   av1: {
@@ -189,10 +189,10 @@ export const ROUTES = {
     },
     variants: [],
     links: [
-      { label: "Wikipedia — Alta Via 1 (English)", url: "https://en.wikipedia.org/wiki/Alta_Via_1", kind: "wikipedia" },
-      { label: "Wikipedia — Alta via n. 1 (italiano)", url: "https://it.wikipedia.org/wiki/Alta_via_n._1", kind: "wikipedia" },
-      { label: "Alpenventures — AV1 overview", url: "https://www.alpenventuresunguided.com/av1", kind: "guide" },
-      { label: "OpenStreetMap — Alta Via 1", url: "https://www.openstreetmap.org/relation/177743", kind: "osm" },
+      { label: "Wikipedia - Alta Via 1 (English)", url: "https://en.wikipedia.org/wiki/Alta_Via_1", kind: "wikipedia" },
+      { label: "Wikipedia - Alta via n. 1 (italiano)", url: "https://it.wikipedia.org/wiki/Alta_via_n._1", kind: "wikipedia" },
+      { label: "Alpenventures - AV1 overview", url: "https://www.alpenventuresunguided.com/av1", kind: "guide" },
+      { label: "OpenStreetMap - Alta Via 1", url: "https://www.openstreetmap.org/relation/177743", kind: "osm" },
     ],
   },
   lycian: {
@@ -214,8 +214,8 @@ export const ROUTES = {
     dataset: "eudem25m",
     variants: [],
     links: [
-      { label: "Wikipedia — Lycian Way (English)", url: "https://en.wikipedia.org/wiki/Lycian_Way", kind: "wikipedia" },
-      { label: "OpenStreetMap — Likya Yolu", url: "https://www.openstreetmap.org/relation/51855", kind: "osm" },
+      { label: "Wikipedia - Lycian Way (English)", url: "https://en.wikipedia.org/wiki/Lycian_Way", kind: "wikipedia" },
+      { label: "OpenStreetMap - Likya Yolu", url: "https://www.openstreetmap.org/relation/51855", kind: "osm" },
     ],
   },
   inca: {
@@ -234,11 +234,24 @@ export const ROUTES = {
     endName: "Machu Picchu (Aguas Calientes)",
     mainFile: "inca-main",
     dataset: "srtm90m",
+    // Classic four-day trek: km 82 → Huayllabamba → Pacaymayo → Wiñay Wayna → Machu Picchu.
+    stagesPlan: {
+      source: "editorial",
+      note: "Stages follow the classic four-day Inca Trail itinerary (km 82 → Huayllabamba → Pacaymayo → Wiñay Wayna → Machu Picchu); each camp is snapped to the mapped route and all figures are calculated from its geometry and elevation profile.",
+      stops: [
+        { name: "Piskacucho (km 82)", shortName: "Piskacucho", at: [-72.3842, -13.2157] },
+        { name: "Huayllabamba", at: [-72.44704, -13.2643] },
+        { name: "Pacaymayo", at: [-72.49815, -13.23368] },
+        { name: "Wiñay Wayna", at: [-72.5368, -13.1901] },
+        { name: "Machu Picchu", at: [-72.5363, -13.1613] },
+      ],
+      regions: [{ to: 4, region: "Cusco", label: "Peru · Cusco (Santuario Histórico de Machupicchu)" }],
+    },
     variants: [],
     links: [
-      { label: "Wikipedia — Inca Trail to Machu Picchu", url: "https://en.wikipedia.org/wiki/Inca_Trail_to_Machu_Picchu", kind: "wikipedia" },
-      { label: "Machu Picchu — official tickets & visitor information", url: "https://www.machupicchu.gob.pe/", kind: "official" },
-      { label: "OpenStreetMap — Camino Inca a Machu Picchu", url: "https://www.openstreetmap.org/relation/15703494", kind: "osm" },
+      { label: "Wikipedia - Inca Trail to Machu Picchu", url: "https://en.wikipedia.org/wiki/Inca_Trail_to_Machu_Picchu", kind: "wikipedia" },
+      { label: "Machu Picchu - official tickets & visitor information", url: "https://www.machupicchu.gob.pe/", kind: "official" },
+      { label: "OpenStreetMap - Camino Inca a Machu Picchu", url: "https://www.openstreetmap.org/relation/15703494", kind: "osm" },
     ],
   },
   paine: {
@@ -252,17 +265,36 @@ export const ROUTES = {
     regions: ["Magallanes"],
     description:
       "The full circuit of the Paine massif in Chilean Patagonia: granite towers, the Grey Glacier, turquoise lakes and wind-swept passes far from the busier W Trek.",
-    direction: "Circular · through the Paine massif",
-    startName: "Paine massif loop",
-    endName: "Paine massif loop",
+    direction: "Circular · Lago Grey → Paine Grande → Las Torres → Dickson → Paso John Gardner → Lago Grey",
+    startName: "Lago Grey (puente colgante)",
+    endName: "Lago Grey (puente colgante)",
     mainFile: "paine-o",
     dataset: "srtm90m",
+    // Hut-to-hut itinerary in the direction the OSM circuit is mapped (from the Lago Grey suspension bridge).
+    stagesPlan: {
+      source: "editorial",
+      note: "Stages follow the classic hut-to-hut Circuito O itinerary in the direction the mapped circuit runs (Lago Grey → Paine Grande → Las Torres → Dickson → Paso John Gardner → Lago Grey); each stopover is snapped to the mapped route and all figures are calculated from its geometry and elevation profile.",
+      stops: [
+        { name: "Lago Grey · puente colgante", shortName: "Lago Grey", at: [-73.1889, -50.9802] },
+        { name: "Refugio Grey", at: [-73.17605, -51.00822] },
+        { name: "Paine Grande", at: [-73.09539, -51.07221] },
+        { name: "Campamento Francés", shortName: "Campamento Francés", at: [-73.02727, -51.02606] },
+        { name: "Refugio Los Cuernos", shortName: "Los Cuernos", at: [-72.98537, -51.02385] },
+        { name: "Las Torres", at: [-72.87498, -50.97316] },
+        { name: "Campamento Serón", shortName: "Serón", at: [-72.89283, -50.86585] },
+        { name: "Refugio Dickson", shortName: "Dickson", at: [-73.07476, -50.87943] },
+        { name: "Campamento Los Perros", shortName: "Los Perros", at: [-73.1343, -50.9323] },
+        { name: "Campamento Paso", shortName: "Paso", at: [-73.2003, -50.95808] },
+        { name: "Lago Grey · puente colgante", shortName: "Lago Grey", at: [-73.1889, -50.9802] },
+      ],
+      regions: [{ to: 10, region: "Magallanes", label: "Chile · Magallanes (Parque Nacional Torres del Paine)" }],
+    },
     variants: [],
     links: [
-      { label: "CONAF — Parque Nacional Torres del Paine", url: "https://www.conaf.cl/parque_nacionales/parque-nacional-torres-del-paine/", kind: "official" },
-      { label: "Wikipedia — Torres del Paine National Park (English)", url: "https://en.wikipedia.org/wiki/Torres_del_Paine_National_Park", kind: "wikipedia" },
-      { label: "Wikipedia — Parque nacional Torres del Paine (español)", url: "https://es.wikipedia.org/wiki/Parque_nacional_Torres_del_Paine", kind: "wikipedia" },
-      { label: "OpenStreetMap — Circuito O", url: "https://www.openstreetmap.org/relation/7705906", kind: "osm" },
+      { label: "CONAF - Parque Nacional Torres del Paine", url: "https://www.conaf.cl/parque_nacionales/parque-nacional-torres-del-paine/", kind: "official" },
+      { label: "Wikipedia - Torres del Paine National Park (English)", url: "https://en.wikipedia.org/wiki/Torres_del_Paine_National_Park", kind: "wikipedia" },
+      { label: "Wikipedia - Parque nacional Torres del Paine (español)", url: "https://es.wikipedia.org/wiki/Parque_nacional_Torres_del_Paine", kind: "wikipedia" },
+      { label: "OpenStreetMap - Circuito O", url: "https://www.openstreetmap.org/relation/7705906", kind: "osm" },
     ],
   },
   av2: {
@@ -281,12 +313,41 @@ export const ROUTES = {
     endName: "Feltre",
     mainFile: "av2-main",
     dataset: "eudem25m",
+    // Hut-to-hut itinerary southbound from Bressanone to Feltre.
+    stagesPlan: {
+      source: "editorial",
+      note: "Stages follow the classic Alta Via 2 hut-to-hut itinerary (Bressanone → Feltre), stopping at the rifugi and passes along the way; each stopover is snapped to the mapped route and all figures are calculated from its geometry and elevation profile.",
+      stops: [
+        { name: "Bressanone / Brixen", shortName: "Bressanone", at: [11.6827, 46.6971] },
+        { name: "Rifugio Plose", at: [11.73217, 46.69499] },
+        { name: "Rifugio Genova · Schlüterhütte", shortName: "Rifugio Genova", at: [11.80458, 46.63532] },
+        { name: "Rifugio Puez", at: [11.82924, 46.59011] },
+        { name: "Rifugio Pisciadù", at: [11.8218, 46.53642] },
+        { name: "Rifugio Contrin", at: [11.81589, 46.42976] },
+        { name: "Rifugio Fuciade", at: [11.82806, 46.3927] },
+        { name: "Rifugio Capanna Passo Valles", shortName: "Passo Valles", at: [11.80011, 46.33874] },
+        { name: "Rifugio Mulaz", at: [11.83821, 46.31142] },
+        { name: "Rifugio Rosetta", at: [11.83902, 46.26744] },
+        { name: "Rifugio Pradidali", at: [11.8543, 46.24429] },
+        { name: "Rifugio Treviso", at: [11.90291, 46.23682] },
+        { name: "Rifugio Boz", at: [11.91652, 46.14658] },
+        { name: "Rifugio Dal Piaz", at: [11.84242, 46.08926] },
+        { name: "Feltre", at: [11.8834, 46.0355] },
+      ],
+      regions: [
+        { to: 4, region: "South Tyrol", label: "Italy · South Tyrol" },
+        { to: 5, region: "Trentino", label: "Italy · South Tyrol → Trentino" },
+        { to: 11, region: "Trentino", label: "Italy · Trentino" },
+        { to: 12, region: "Veneto", label: "Italy · Trentino → Veneto" },
+        { to: 14, region: "Veneto", label: "Italy · Veneto (Belluno)" },
+      ],
+    },
     variants: [],
     links: [
-      { label: "Wikipedia — Alta Via 2 (English)", url: "https://en.wikipedia.org/wiki/Alta_Via_2", kind: "wikipedia" },
-      { label: "Wikipedia — Alta via n. 2 (italiano)", url: "https://it.wikipedia.org/wiki/Alta_via_n._2", kind: "wikipedia" },
-      { label: "Alpenventures — AV2 overview", url: "https://www.alpenventuresunguided.com/av2", kind: "guide" },
-      { label: "OpenStreetMap — Alta Via 2", url: "https://www.openstreetmap.org/relation/404914", kind: "osm" },
+      { label: "Wikipedia - Alta Via 2 (English)", url: "https://en.wikipedia.org/wiki/Alta_Via_2", kind: "wikipedia" },
+      { label: "Wikipedia - Alta via n. 2 (italiano)", url: "https://it.wikipedia.org/wiki/Alta_via_n._2", kind: "wikipedia" },
+      { label: "Alpenventures - AV2 overview", url: "https://www.alpenventuresunguided.com/av2", kind: "guide" },
+      { label: "OpenStreetMap - Alta Via 2", url: "https://www.openstreetmap.org/relation/404914", kind: "osm" },
     ],
   },
   laugavegur: {
@@ -308,10 +369,10 @@ export const ROUTES = {
     dataset: "eudem25m",
     variants: [],
     links: [
-      { label: "Wikipedia — Laugavegur (English)", url: "https://en.wikipedia.org/wiki/Laugavegur", kind: "wikipedia" },
-      { label: "Visit Iceland — official tourism board", url: "https://www.visiticeland.com/", kind: "official" },
-      { label: "Safetravel Iceland — official safety information", url: "https://safetravel.is/", kind: "official" },
-      { label: "OpenStreetMap — Laugavegur", url: "https://www.openstreetmap.org/relation/1225037", kind: "osm" },
+      { label: "Wikipedia - Laugavegur (English)", url: "https://en.wikipedia.org/wiki/Laugavegur", kind: "wikipedia" },
+      { label: "Visit Iceland - official tourism board", url: "https://www.visiticeland.com/", kind: "official" },
+      { label: "Safetravel Iceland - official safety information", url: "https://safetravel.is/", kind: "official" },
+      { label: "OpenStreetMap - Laugavegur", url: "https://www.openstreetmap.org/relation/1225037", kind: "osm" },
     ],
   },
   machame: {
@@ -324,19 +385,35 @@ export const ROUTES = {
     countries: ["Tanzania"],
     regions: ["Kilimanjaro"],
     description:
-      "The 'Whiskey Route' up Mount Kilimanjaro: rainforest, moorland and the Southern Icefields, climbing by the Lava Tower and Barranco Wall to Uhuru Peak — the roof of Africa at 5,895 m.",
+      "The 'Whiskey Route' up Mount Kilimanjaro: rainforest, moorland and the Southern Icefields, climbing by the Lava Tower and Barranco Wall to Uhuru Peak - the roof of Africa at 5,895 m.",
     direction: "Machame Gate → Uhuru Peak",
     startName: "Machame Gate",
     endName: "Uhuru Peak",
     mainFile: "machame-main",
     joinComponents: true,
     dataset: "srtm90m",
+    // Classic 7-day ascent: each evening's camp, then the summit.
+    stagesPlan: {
+      source: "editorial",
+      note: "Stages follow the classic seven-day Machame ascent, split at the camps along the route (Machame Camp, Shira Cave, Lava Tower, Barranco, Karanga, Barafu, Uhuru Peak); each camp is snapped to the mapped route and all figures are calculated from its geometry and elevation profile.",
+      stops: [
+        { name: "Machame Gate", at: [37.2387, -3.1733] },
+        { name: "Machame Camp", at: [37.26638, -3.09547] },
+        { name: "Shira Cave Camp", shortName: "Shira Cave", at: [37.27628, -3.0668] },
+        { name: "Lava Tower Camp", shortName: "Lava Tower", at: [37.32712, -3.06798] },
+        { name: "Barranco Camp", shortName: "Barranco", at: [37.32964, -3.09515] },
+        { name: "Karanga Camp", shortName: "Karanga", at: [37.35498, -3.11274] },
+        { name: "Barafu Camp", shortName: "Barafu", at: [37.37858, -3.09987] },
+        { name: "Uhuru Peak", at: [37.354, -3.0764] },
+      ],
+      regions: [{ to: 7, region: "Kilimanjaro", label: "Tanzania · Kilimanjaro National Park" }],
+    },
     variants: [],
     links: [
-      { label: "Wikipedia — Mount Kilimanjaro (English)", url: "https://en.wikipedia.org/wiki/Mount_Kilimanjaro", kind: "wikipedia" },
-      { label: "Wikipedia — Kilimanjaro National Park", url: "https://en.wikipedia.org/wiki/Kilimanjaro_National_Park", kind: "wikipedia" },
-      { label: "TANAPA — Tanzania National Parks", url: "https://www.tanzaniaparks.go.tz/", kind: "official" },
-      { label: "OpenStreetMap — Machame route", url: "https://www.openstreetmap.org/relation/8737224", kind: "osm" },
+      { label: "Wikipedia - Mount Kilimanjaro (English)", url: "https://en.wikipedia.org/wiki/Mount_Kilimanjaro", kind: "wikipedia" },
+      { label: "Wikipedia - Kilimanjaro National Park", url: "https://en.wikipedia.org/wiki/Kilimanjaro_National_Park", kind: "wikipedia" },
+      { label: "TANAPA - Tanzania National Parks", url: "https://www.tanzaniaparks.go.tz/", kind: "official" },
+      { label: "OpenStreetMap - Machame route", url: "https://www.openstreetmap.org/relation/8737224", kind: "osm" },
     ],
   },
   jmt: {
@@ -355,12 +432,40 @@ export const ROUTES = {
     endName: "Mount Whitney",
     mainFile: "jmt-main",
     dataset: "srtm90m",
+    // Classic southbound sections between the trail's resupply points, passes and lakes.
+    stagesPlan: {
+      source: "editorial",
+      note: "Stages are editorial sections between the JMT's main resupply points, passes and lakes along the mapped route (Happy Isles → Mount Whitney); each stopover is snapped to the nearest point of the trail and all figures are calculated from its geometry and elevation profile.",
+      stops: [
+        { name: "Happy Isles (Yosemite Valley)", shortName: "Happy Isles", at: [-119.5578, 37.7328] },
+        { name: "Tuolumne Meadows", at: [-119.35678, 37.87414] },
+        { name: "Thousand Island Lake", at: [-119.18093, 37.71987] },
+        { name: "Reds Meadow", at: [-119.07509, 37.61979] },
+        { name: "Mono Creek (VVR ferry)", shortName: "Mono Creek", at: [-118.9319, 37.405] },
+        { name: "Muir Trail Ranch", at: [-118.88118, 37.23787] },
+        { name: "Evolution Lake", at: [-118.69602, 37.16724] },
+        { name: "Lower Palisade Lake", shortName: "Palisade Lakes", at: [-118.48569, 37.05884] },
+        { name: "Lake Marjorie", at: [-118.43107, 36.94451] },
+        { name: "Rae Lakes", at: [-118.40165, 36.80742] },
+        { name: "Forester Pass", at: [-118.37359, 36.69447] },
+        { name: "Guitar Lake", at: [-118.31413, 36.57036] },
+        { name: "Mount Whitney", at: [-118.2921, 36.5786] },
+      ],
+      regions: [
+        { to: 1, region: "Yosemite", label: "California · Yosemite National Park" },
+        { to: 2, region: "Ansel Adams Wilderness", label: "California · Yosemite → Ansel Adams Wilderness" },
+        { to: 5, region: "Sierra National Forest", label: "California · Sierra National Forest" },
+        { to: 9, region: "Kings Canyon", label: "California · Kings Canyon National Park" },
+        { to: 11, region: "Sequoia", label: "California · Kings Canyon → Sequoia National Parks" },
+        { to: 12, region: "Sequoia", label: "California · Sequoia National Park" },
+      ],
+    },
     variants: [],
     links: [
-      { label: "NPS — John Muir Trail (Yosemite)", url: "https://www.nps.gov/yose/planyourvisit/jmt.htm", kind: "official" },
+      { label: "NPS - John Muir Trail (Yosemite)", url: "https://www.nps.gov/yose/planyourvisit/jmt.htm", kind: "official" },
       { label: "John Muir Trail Foundation", url: "https://johnmuirtrail.org/", kind: "official" },
-      { label: "Wikipedia — John Muir Trail", url: "https://en.wikipedia.org/wiki/John_Muir_Trail", kind: "wikipedia" },
-      { label: "OpenStreetMap — John Muir Trail", url: "https://www.openstreetmap.org/relation/1244828", kind: "osm" },
+      { label: "Wikipedia - John Muir Trail", url: "https://en.wikipedia.org/wiki/John_Muir_Trail", kind: "wikipedia" },
+      { label: "OpenStreetMap - John Muir Trail", url: "https://www.openstreetmap.org/relation/1244828", kind: "osm" },
     ],
   },
 
@@ -376,7 +481,7 @@ export const ROUTES = {
     regions: ["Khumbu · Solukhumbu", "Sagarmatha National Park"],
     countryNote: "Khumbu region of north-eastern Nepal, inside Sagarmatha National Park (UNESCO World Heritage).",
     description:
-      "The classic Himalayan pilgrimage to the foot of the world's highest mountain: from the mountain airstrip at Lukla through Sherpa villages and Namche Bazaar, past Tengboche and Dingboche, to Everest Base Camp beneath the Khumbu Icefall and the great peaks of the Nepal–Tibet border.",
+      "The classic Himalayan pilgrimage to the foot of the world's highest mountain: from the mountain airstrip at Lukla through Sherpa villages and Namche Bazaar, past Tengboche and Dingboche, to Everest Base Camp beneath the Khumbu Icefall and the great peaks of the Nepal-Tibet border.",
     direction: "Lukla → Namche Bazaar → Dingboche → Lobuche → Everest Base Camp",
     startName: "Lukla",
     endName: "Everest Base Camp",
@@ -403,10 +508,10 @@ export const ROUTES = {
     },
     variants: [],
     links: [
-      { label: "Nepal Tourism Board — official", url: "https://ntb.gov.np/", kind: "official" },
-      { label: "Wikipedia — Everest Base Camp", url: "https://en.wikipedia.org/wiki/Everest_Base_Camp", kind: "wikipedia" },
-      { label: "Wikipedia — Khumbu", url: "https://en.wikipedia.org/wiki/Khumbu", kind: "wikipedia" },
-      { label: "OpenStreetMap — Everest Base Camp Trek superroute", url: "https://www.openstreetmap.org/relation/1189003", kind: "osm" },
+      { label: "Nepal Tourism Board - official", url: "https://ntb.gov.np/", kind: "official" },
+      { label: "Wikipedia - Everest Base Camp", url: "https://en.wikipedia.org/wiki/Everest_Base_Camp", kind: "wikipedia" },
+      { label: "Wikipedia - Khumbu", url: "https://en.wikipedia.org/wiki/Khumbu", kind: "wikipedia" },
+      { label: "OpenStreetMap - Everest Base Camp Trek superroute", url: "https://www.openstreetmap.org/relation/1189003", kind: "osm" },
     ],
   },
   annapurna: {
@@ -434,12 +539,42 @@ export const ROUTES = {
       { index: 3 },
     ],
     dataset: "srtm90m",
+    // Classic anti-clockwise circuit: villages along the Marsyangdi, Thorong La, then down the Kali Gandaki.
+    stagesPlan: {
+      source: "editorial",
+      note: "Stages follow the classic anti-clockwise Annapurna Circuit itinerary, stopping at the main villages along the mapped route; each stopover is snapped to the route and all figures are calculated from its geometry and elevation profile. The 9.8 km between Jomsom and south of Marpha is a straight connector where the OSM relation has no mapped trail.",
+      stops: [
+        { name: "Besisahar", at: [84.3711, 28.2542] },
+        { name: "Bahundanda", at: [84.4063, 28.34307] },
+        { name: "Dharapani", at: [84.35838, 28.519] },
+        { name: "Chame", at: [84.24235, 28.55073] },
+        { name: "Upper Pisang", shortName: "Upper Pisang", at: [84.15303, 28.61636] },
+        { name: "Manang", at: [84.02312, 28.66611] },
+        { name: "Thorong Phedi", shortName: "Thorong Phedi", at: [83.97264, 28.77678] },
+        { name: "Muktinath", at: [83.87145, 28.81692] },
+        { name: "Jomsom", at: [83.7305, 28.78381] },
+        { name: "Marpha", at: [83.68623, 28.75191] },
+        { name: "Lete", at: [83.60558, 28.63576] },
+        { name: "Tatopani", at: [83.65427, 28.49674] },
+        { name: "Ghorepani", at: [83.69993, 28.40249] },
+        { name: "Nayapul", at: [83.76791, 28.29814] },
+      ],
+      regions: [
+        { to: 1, region: "Lamjung", label: "Nepal · Lamjung" },
+        { to: 2, region: "Manang", label: "Nepal · Lamjung → Manang" },
+        { to: 6, region: "Manang", label: "Nepal · Manang" },
+        { to: 7, region: "Mustang", label: "Nepal · Manang → Mustang (Thorong La)" },
+        { to: 11, region: "Mustang", label: "Nepal · Mustang (Kali Gandaki)" },
+        { to: 12, region: "Myagdi", label: "Nepal · Mustang → Myagdi" },
+        { to: 13, region: "Kaski", label: "Nepal · Myagdi → Kaski" },
+      ],
+    },
     variants: [],
     links: [
-      { label: "NTNC — Annapurna Conservation Area Project", url: "https://ntnc.org.np/", kind: "official" },
-      { label: "Nepal Tourism Board — official", url: "https://ntb.gov.np/", kind: "official" },
-      { label: "Wikipedia — Annapurna Circuit", url: "https://en.wikipedia.org/wiki/Annapurna_Circuit", kind: "wikipedia" },
-      { label: "OpenStreetMap — Annapurna Circuit", url: "https://www.openstreetmap.org/relation/1187310", kind: "osm" },
+      { label: "NTNC - Annapurna Conservation Area Project", url: "https://ntnc.org.np/", kind: "official" },
+      { label: "Nepal Tourism Board - official", url: "https://ntb.gov.np/", kind: "official" },
+      { label: "Wikipedia - Annapurna Circuit", url: "https://en.wikipedia.org/wiki/Annapurna_Circuit", kind: "wikipedia" },
+      { label: "OpenStreetMap - Annapurna Circuit", url: "https://www.openstreetmap.org/relation/1187310", kind: "osm" },
     ],
   },
 
@@ -468,11 +603,25 @@ export const ROUTES = {
       { file: "kumano-okumotori", reverse: true },
     ],
     dataset: "srtm90m",
+    // Classic five-day Nakahechi pilgrimage: Chikatsuyu, Hongu Taisha, Yunomine Onsen, Koguchi, Nachi.
+    stagesPlan: {
+      source: "editorial",
+      note: "Stages follow the classic Nakahechi pilgrimage itinerary (Takijiri-oji → Chikatsuyu → Kumano Hongu Taisha → Yunomine Onsen → Koguchi → Nachi Station); each stopover is snapped to the mapped route and all figures are calculated from its geometry and elevation profile.",
+      stops: [
+        { name: "Takijiri-oji", at: [135.5038, 33.7753] },
+        { name: "Chikatsuyu", at: [135.60649, 33.81433] },
+        { name: "Kumano Hongu Taisha", shortName: "Hongu Taisha", at: [135.77363, 33.84035] },
+        { name: "Yunomine Onsen", at: [135.75758, 33.82884] },
+        { name: "Koguchi", at: [135.8418, 33.75866] },
+        { name: "Nachi Station", at: [135.9357, 33.6443] },
+      ],
+      regions: [{ to: 5, region: "Kii Peninsula", label: "Japan · Wakayama (Kii Peninsula)" }],
+    },
     variants: [],
     links: [
-      { label: "Tanabe City Kumano Tourism Bureau — Kumano Kodo", url: "https://www.tb-kumano.jp/en/kumano-kodo/", kind: "official" },
-      { label: "Wikipedia — Kumano Kodo", url: "https://en.wikipedia.org/wiki/Kumano_Kodo", kind: "wikipedia" },
-      { label: "OpenStreetMap — Kumano Kodo Nakahechi", url: "https://www.openstreetmap.org/relation/17094646", kind: "osm" },
+      { label: "Tanabe City Kumano Tourism Bureau - Kumano Kodo", url: "https://www.tb-kumano.jp/en/kumano-kodo/", kind: "official" },
+      { label: "Wikipedia - Kumano Kodo", url: "https://en.wikipedia.org/wiki/Kumano_Kodo", kind: "wikipedia" },
+      { label: "OpenStreetMap - Kumano Kodo Nakahechi", url: "https://www.openstreetmap.org/relation/17094646", kind: "osm" },
     ],
   },
 
@@ -487,7 +636,7 @@ export const ROUTES = {
     countries: ["New Zealand"],
     regions: ["Fiordland · Southland"],
     description:
-      "New Zealand's most famous Great Walk: by boat to Glade Wharf, up the Clinton valley beneath Mackinnon Pass, and down to Sandfly Point on Milford Sound — rainforest, alpine tussock and waterfalls.",
+      "New Zealand's most famous Great Walk: by boat to Glade Wharf, up the Clinton valley beneath Mackinnon Pass, and down to Sandfly Point on Milford Sound - rainforest, alpine tussock and waterfalls.",
     direction: "Glade Wharf → Mackinnon Pass → Sandfly Point",
     startName: "Glade Wharf",
     endName: "Sandfly Point",
@@ -507,9 +656,9 @@ export const ROUTES = {
     },
     variants: [],
     links: [
-      { label: "DOC — Milford Track", url: "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/milford-track/", kind: "official" },
-      { label: "Wikipedia — Milford Track", url: "https://en.wikipedia.org/wiki/Milford_Track", kind: "wikipedia" },
-      { label: "OpenStreetMap — Milford Track", url: "https://www.openstreetmap.org/relation/1385121", kind: "osm" },
+      { label: "DOC - Milford Track", url: "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/milford-track/", kind: "official" },
+      { label: "Wikipedia - Milford Track", url: "https://en.wikipedia.org/wiki/Milford_Track", kind: "wikipedia" },
+      { label: "OpenStreetMap - Milford Track", url: "https://www.openstreetmap.org/relation/1385121", kind: "osm" },
     ],
   },
   routeburn: {
@@ -543,9 +692,9 @@ export const ROUTES = {
     },
     variants: [],
     links: [
-      { label: "DOC — Routeburn Track", url: "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/routeburn-track/", kind: "official" },
-      { label: "Wikipedia — Routeburn Track", url: "https://en.wikipedia.org/wiki/Routeburn_Track", kind: "wikipedia" },
-      { label: "OpenStreetMap — Routeburn Track", url: "https://www.openstreetmap.org/relation/1385139", kind: "osm" },
+      { label: "DOC - Routeburn Track", url: "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/routeburn-track/", kind: "official" },
+      { label: "Wikipedia - Routeburn Track", url: "https://en.wikipedia.org/wiki/Routeburn_Track", kind: "wikipedia" },
+      { label: "OpenStreetMap - Routeburn Track", url: "https://www.openstreetmap.org/relation/1385139", kind: "osm" },
     ],
   },
   kepler: {
@@ -578,9 +727,9 @@ export const ROUTES = {
     },
     variants: [],
     links: [
-      { label: "DOC — Kepler Track", url: "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/kepler-track/", kind: "official" },
-      { label: "Wikipedia — Kepler Track", url: "https://en.wikipedia.org/wiki/Kepler_Track", kind: "wikipedia" },
-      { label: "OpenStreetMap — Kepler Track", url: "https://www.openstreetmap.org/relation/1385141", kind: "osm" },
+      { label: "DOC - Kepler Track", url: "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/kepler-track/", kind: "official" },
+      { label: "Wikipedia - Kepler Track", url: "https://en.wikipedia.org/wiki/Kepler_Track", kind: "wikipedia" },
+      { label: "OpenStreetMap - Kepler Track", url: "https://www.openstreetmap.org/relation/1385141", kind: "osm" },
     ],
   },
   tongariro: {
@@ -615,10 +764,10 @@ export const ROUTES = {
     },
     variants: [],
     links: [
-      { label: "DOC — Tongariro Northern Circuit", url: "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/tongariro-national-park/things-to-do/tracks/tongariro-northern-circuit/", kind: "official" },
-      { label: "Wikipedia — Tongariro Northern Circuit", url: "https://en.wikipedia.org/wiki/Tongariro_Northern_Circuit", kind: "wikipedia" },
-      { label: "Wikipedia — Tongariro National Park", url: "https://en.wikipedia.org/wiki/Tongariro_National_Park", kind: "wikipedia" },
-      { label: "OpenStreetMap — Tongariro Northern Circuit", url: "https://www.openstreetmap.org/relation/173345", kind: "osm" },
+      { label: "DOC - Tongariro Northern Circuit", url: "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/tongariro-national-park/things-to-do/tracks/tongariro-northern-circuit/", kind: "official" },
+      { label: "Wikipedia - Tongariro Northern Circuit", url: "https://en.wikipedia.org/wiki/Tongariro_Northern_Circuit", kind: "wikipedia" },
+      { label: "Wikipedia - Tongariro National Park", url: "https://en.wikipedia.org/wiki/Tongariro_National_Park", kind: "wikipedia" },
+      { label: "OpenStreetMap - Tongariro Northern Circuit", url: "https://www.openstreetmap.org/relation/173345", kind: "osm" },
     ],
   },
 
@@ -627,11 +776,11 @@ export const ROUTES = {
     slug: "overland",
     name: "Overland Track · Cradle Mountain",
     shortName: "Overland Track",
-    altNames: ["Overland Track", "Cradle Mountain–Lake St Clair Overland Track"],
+    altNames: ["Overland Track", "Cradle Mountain-Lake St Clair Overland Track"],
     type: "long-distance",
     continent: "Oceania",
     countries: ["Australia"],
-    regions: ["Tasmania · Cradle Mountain–Lake St Clair National Park"],
+    regions: ["Tasmania · Cradle Mountain-Lake St Clair National Park"],
     description:
       "Australia's most celebrated bushwalk: from Cradle Mountain past Dove Lake and Barn Bluff, across the Pelion Plains and the Du Cane range to Lake St Clair, through Tasmanian World Heritage wilderness.",
     direction: "Ronny Creek (Cradle Mountain) → Lake St Clair / Cynthia Bay",
@@ -660,23 +809,23 @@ export const ROUTES = {
         { name: "Narcissus Hut", shortName: "Narcissus", at: [146.10173, -42.01254] },
         { name: "Cynthia Bay", shortName: "Cynthia Bay", at: [146.1728, -42.1169] },
       ],
-      regions: [{ to: 7, region: "Tasmania", label: "Australia · Tasmania (Cradle Mountain–Lake St Clair)" }],
+      regions: [{ to: 7, region: "Tasmania", label: "Australia · Tasmania (Cradle Mountain-Lake St Clair)" }],
     },
     variants: [],
     links: [
-      { label: "Parks & Wildlife Service Tasmania — Overland Track", url: "https://parks.tas.gov.au/explore-our-parks/cradle-mountain/overland-track", kind: "official" },
-      { label: "Wikipedia — Overland Track", url: "https://en.wikipedia.org/wiki/Overland_Track", kind: "wikipedia" },
-      { label: "OpenStreetMap — Overland Track", url: "https://www.openstreetmap.org/relation/1673569", kind: "osm" },
+      { label: "Parks & Wildlife Service Tasmania - Overland Track", url: "https://parks.tas.gov.au/explore-our-parks/cradle-mountain/overland-track", kind: "official" },
+      { label: "Wikipedia - Overland Track", url: "https://en.wikipedia.org/wiki/Overland_Track", kind: "wikipedia" },
+      { label: "OpenStreetMap - Overland Track", url: "https://www.openstreetmap.org/relation/1673569", kind: "osm" },
     ],
   },
 };
 
 export const VARIANT_NAME_CLEANUPS = [
-  [/^Tour [Dd]u Mont[- ]Blanc\s*[-–—:]\s*/i, ""],
+  [/^Tour [Dd]u Mont[- ]Blanc\s*[-\u2013\u2014:]\s*/i, ""],
   [/^Tour du Mont-Blanc - /i, ""],
 ];
 
-/** Iconic trails on the atlas roadmap — metadata and links only, no geometry yet. */
+/** Iconic trails on the atlas roadmap - metadata and links only, no geometry yet. */
 export const PLANNED_ROUTES = [
   {
     name: "Pacific Crest Trail",
@@ -721,7 +870,7 @@ export const PLANNED_ROUTES = [
     countries: ["France", "Switzerland"],
     lengthKm: 180,
     blurb: "Chamonix to Zermatt beneath the great Alpine summits.",
-    links: [{ label: "Wikipedia — Haute Route", url: "https://en.wikipedia.org/wiki/Haute_Route", kind: "wikipedia" }],
+    links: [{ label: "Wikipedia - Haute Route", url: "https://en.wikipedia.org/wiki/Haute_Route", kind: "wikipedia" }],
   },
   {
     name: "Kungsleden",
@@ -731,7 +880,7 @@ export const PLANNED_ROUTES = [
     lengthKm: 440,
     blurb: "The King's Trail through Arctic Sweden, from Abisko to Hemavan.",
     links: [
-      { label: "Swedish Tourist Association — Kungsleden", url: "https://www.swedishtouristassociation.com/trails/kungsleden/", kind: "official" },
+      { label: "Swedish Tourist Association - Kungsleden", url: "https://www.swedishtouristassociation.com/trails/kungsleden/", kind: "official" },
       { label: "Wikipedia", url: "https://en.wikipedia.org/wiki/Kungsleden", kind: "wikipedia" },
     ],
   },
@@ -743,9 +892,9 @@ export const PLANNED_ROUTES = [
     lengthKm: 55,
     blurb: "Rhyolite mountains, obsidian deserts and geothermal valleys from Landmannalaugar to Þórsmörk.",
     links: [
-      { label: "Visit Iceland — official tourism board", url: "https://www.visiticeland.com/", kind: "official" },
-      { label: "Safetravel Iceland — official safety information", url: "https://safetravel.is/", kind: "official" },
-      { label: "Wikipedia — Laugavegur (English)", url: "https://en.wikipedia.org/wiki/Laugavegur", kind: "wikipedia" },
+      { label: "Visit Iceland - official tourism board", url: "https://www.visiticeland.com/", kind: "official" },
+      { label: "Safetravel Iceland - official safety information", url: "https://safetravel.is/", kind: "official" },
+      { label: "Wikipedia - Laugavegur (English)", url: "https://en.wikipedia.org/wiki/Laugavegur", kind: "wikipedia" },
     ],
   },
   {
@@ -756,8 +905,8 @@ export const PLANNED_ROUTES = [
     lengthKm: 540,
     blurb: "Turkey's first long-distance trail along the Teke Peninsula above the Turquoise Coast.",
     links: [
-      { label: "Wikipedia — Lycian Way (English)", url: "https://en.wikipedia.org/wiki/Lycian_Way", kind: "wikipedia" },
-      { label: "OpenStreetMap — Likya Yolu relation 51855", url: "https://www.openstreetmap.org/relation/51855", kind: "osm" },
+      { label: "Wikipedia - Lycian Way (English)", url: "https://en.wikipedia.org/wiki/Lycian_Way", kind: "wikipedia" },
+      { label: "OpenStreetMap - Likya Yolu relation 51855", url: "https://www.openstreetmap.org/relation/51855", kind: "osm" },
     ],
   },
   {
@@ -769,11 +918,11 @@ export const PLANNED_ROUTES = [
     blurb: "The wild Budhi Gandaki valley and Larkya La beneath Manaslu, the world's eighth-highest mountain.",
     links: [
       { label: "Nepal Tourism Board", url: "https://ntb.gov.np/", kind: "official" },
-      { label: "Wikipedia — Manaslu Circuit", url: "https://en.wikipedia.org/wiki/Manaslu_Circuit", kind: "wikipedia" },
+      { label: "Wikipedia - Manaslu Circuit", url: "https://en.wikipedia.org/wiki/Manaslu_Circuit", kind: "wikipedia" },
     ],
   },
   {
-    name: "Kumano Kodo — Kohechi",
+    name: "Kumano Kodo - Kohechi",
     shortName: "Kohechi",
     continent: "Asia",
     countries: ["Japan"],
@@ -781,8 +930,8 @@ export const PLANNED_ROUTES = [
     blurb: "The remote mountain pilgrimage route from Koyasan to Kumano Hongu Taisha over three passes above 1,000 m.",
     links: [
       { label: "Tanabe City Kumano Tourism Bureau", url: "https://www.tb-kumano.jp/en/kumano-kodo/", kind: "official" },
-      { label: "Wikipedia — Kumano Kodo (Kohechi)", url: "https://en.wikipedia.org/wiki/Kumano_Kodo#Kohechi", kind: "wikipedia" },
-      { label: "OpenStreetMap — Kumano Kodo Kohechi", url: "https://www.openstreetmap.org/relation/17131166", kind: "osm" },
+      { label: "Wikipedia - Kumano Kodo (Kohechi)", url: "https://en.wikipedia.org/wiki/Kumano_Kodo#Kohechi", kind: "wikipedia" },
+      { label: "OpenStreetMap - Kumano Kodo Kohechi", url: "https://www.openstreetmap.org/relation/17131166", kind: "osm" },
     ],
   },
   {
@@ -793,7 +942,7 @@ export const PLANNED_ROUTES = [
     lengthKm: 1200,
     blurb: "The 1,200 km circuit of 88 temples around Shikoku, crossing forested mountain passes between the coast and the interior.",
     links: [
-      { label: "Wikipedia — Shikoku Pilgrimage", url: "https://en.wikipedia.org/wiki/Shikoku_Pilgrimage", kind: "wikipedia" },
+      { label: "Wikipedia - Shikoku Pilgrimage", url: "https://en.wikipedia.org/wiki/Shikoku_Pilgrimage", kind: "wikipedia" },
     ],
   },
   {
@@ -804,7 +953,7 @@ export const PLANNED_ROUTES = [
     lengthKm: 650,
     blurb: "The long crest traverse of Australia's highest ranges, from Walhalla in Victoria to Tharwa near Canberra.",
     links: [
-      { label: "Wikipedia — Australian Alps Walking Track", url: "https://en.wikipedia.org/wiki/Australian_Alps_Walking_Track", kind: "wikipedia" },
+      { label: "Wikipedia - Australian Alps Walking Track", url: "https://en.wikipedia.org/wiki/Australian_Alps_Walking_Track", kind: "wikipedia" },
       { label: "Parks Victoria", url: "https://www.parks.vic.gov.au/", kind: "official" },
     ],
   },
@@ -817,8 +966,8 @@ export const PLANNED_ROUTES = [
     blurb: "The French Pyrenean traverse, from Hendaye to Banyuls-sur-Mer.",
     links: [
       { label: "FFRandonnée", url: "https://www.ffrandonnee.fr/", kind: "official" },
-      { label: "Wikipedia — GR 10 (English)", url: "https://en.wikipedia.org/wiki/GR_10", kind: "wikipedia" },
-      { label: "Wikipédia — GR 10 (français)", url: "https://fr.wikipedia.org/wiki/Sentier_de_grande_randonn%C3%A9e_10", kind: "wikipedia" },
+      { label: "Wikipedia - GR 10 (English)", url: "https://en.wikipedia.org/wiki/GR_10", kind: "wikipedia" },
+      { label: "Wikipédia - GR 10 (français)", url: "https://fr.wikipedia.org/wiki/Sentier_de_grande_randonn%C3%A9e_10", kind: "wikipedia" },
     ],
   },
   {
@@ -829,7 +978,7 @@ export const PLANNED_ROUTES = [
     lengthKm: 800,
     blurb: "The high-level Pyrenean route along the crest of the chain.",
     links: [
-      { label: "Wikipedia — Haute Randonnée Pyrénéenne", url: "https://en.wikipedia.org/wiki/Haute_Randonn%C3%A9e_Pyr%C3%A9n%C3%A9enne", kind: "wikipedia" },
+      { label: "Wikipedia - Haute Randonnée Pyrénéenne", url: "https://en.wikipedia.org/wiki/Haute_Randonn%C3%A9e_Pyr%C3%A9n%C3%A9enne", kind: "wikipedia" },
     ],
   },
 ];
@@ -837,7 +986,7 @@ export const PLANNED_ROUTES = [
 export const DATASET_LABELS = {
   eudem25m: {
     short: "EU-DEM 25 m",
-    full: "EU-DEM v1.1 (25 m) via OpenTopoData — © European Union, Copernicus Land Monitoring Service (EEA)",
+    full: "EU-DEM v1.1 (25 m) via OpenTopoData - © European Union, Copernicus Land Monitoring Service (EEA)",
     license: "Copernicus Land Monitoring Service (EEA)",
     url: "https://www.opentopodata.org/datasets/eudem/",
   },

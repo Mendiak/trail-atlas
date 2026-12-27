@@ -195,7 +195,7 @@ const BASEMAP: Record<MapTheme, BasemapColors> = {
 };
 
 /**
- * Minimalist topographic basemap for Trail Atlas — grayscale, light or dark.
+ * Minimalist topographic basemap for Trail Atlas - grayscale, light or dark.
  * Vector tiles: OpenFreeMap (OpenMapTiles schema, ODbL / OpenStreetMap).
  * Hillshade: AWS Terrain Tiles (Mapzen terrarium, public domain / CC-BY).
  */

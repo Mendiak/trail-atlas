@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     description,
     url: "/about",
     type: "website",
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Trail Atlas — methodology and sources" }],
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Trail Atlas - methodology and sources" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -37,7 +37,7 @@ export default function AboutPage() {
     <div className="min-h-dvh bg-paper font-sans text-ink antialiased">
       <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5 text-ink" title="Trail Atlas — home">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 text-ink" title="Trail Atlas - home">
             <svg width="24" height="24" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M2.2 16L7.6 6.4l2.7 4.8 2-3.4L17.8 16H2.2Z" />
             </svg>
@@ -98,7 +98,7 @@ export default function AboutPage() {
           </h2>
           <ul className="mt-3 space-y-2.5 text-[13.5px] leading-relaxed text-muted">
             <li className="rounded-lg border border-line bg-card px-4 py-3">
-              <strong className="font-medium text-ink">OpenStreetMap</strong> — route geometry and points of interest,
+              <strong className="font-medium text-ink">OpenStreetMap</strong> - route geometry and points of interest,
               © OpenStreetMap contributors, licensed under the{" "}
               <a
                 href="https://opendatacommons.org/licenses/odbl/"
@@ -111,18 +111,18 @@ export default function AboutPage() {
               .
             </li>
             <li className="rounded-lg border border-line bg-card px-4 py-3">
-              <strong className="font-medium text-ink">EU-DEM v1.1</strong> — Copernicus Land Monitoring Service (EEA),
+              <strong className="font-medium text-ink">EU-DEM v1.1</strong> - Copernicus Land Monitoring Service (EEA),
               accessed via OpenTopoData.
             </li>
             <li className="rounded-lg border border-line bg-card px-4 py-3">
-              <strong className="font-medium text-ink">SRTM</strong> — NASA / USGS, accessed via OpenTopoData.
+              <strong className="font-medium text-ink">SRTM</strong> - NASA / USGS, accessed via OpenTopoData.
             </li>
             <li className="rounded-lg border border-line bg-card px-4 py-3">
-              <strong className="font-medium text-ink">Basemap and terrain</strong> — OpenFreeMap / OpenMapTiles
+              <strong className="font-medium text-ink">Basemap and terrain</strong> - OpenFreeMap / OpenMapTiles
               (OpenStreetMap data) and Mapzen / AWS Terrain Tiles.
             </li>
             <li className="rounded-lg border border-line bg-card px-4 py-3">
-              <strong className="font-medium text-ink">External links</strong> — official organisations, Wikipedia
+              <strong className="font-medium text-ink">External links</strong> - official organisations, Wikipedia
               articles and OpenStreetMap relations belong to their respective owners and are provided for reference.
             </li>
           </ul>
@@ -209,7 +209,7 @@ export default function AboutPage() {
           <Link href="/" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
             Trail Atlas
           </Link>{" "}
-          — interactive atlas of long-distance trails.
+          - interactive atlas of long-distance trails.
         </div>
       </footer>
     </div>

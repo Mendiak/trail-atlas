@@ -13,8 +13,8 @@ function unique(values: string[]): string[] {
 const DISTANCE_BUCKETS = [
   { id: "all", label: "Any distance", test: () => true },
   { id: "lt100", label: "Under 100 km", test: (m: number) => m < 100_000 },
-  { id: "100-500", label: "100 – 500 km", test: (m: number) => m >= 100_000 && m < 500_000 },
-  { id: "500-1000", label: "500 – 1,000 km", test: (m: number) => m >= 500_000 && m < 1_000_000 },
+  { id: "100-500", label: "100 - 500 km", test: (m: number) => m >= 100_000 && m < 500_000 },
+  { id: "500-1000", label: "500 - 1,000 km", test: (m: number) => m >= 500_000 && m < 1_000_000 },
   { id: "gt1000", label: "Over 1,000 km", test: (m: number) => m >= 1_000_000 },
 ];
 
@@ -98,7 +98,7 @@ export default function WorldOverlay({
             <span className="italic">One atlas.</span>
           </h2>
           <p className="mt-4 max-w-[42ch] text-[14px] leading-[1.65] text-muted">
-            Maps, elevation profiles, statistics and source links for the world&apos;s great mountain routes — from
+            Maps, elevation profiles, statistics and source links for the world&apos;s great mountain routes - from
             the Pyrenees and the Alps to Anatolia and the Andes.
           </p>
 
@@ -154,7 +154,7 @@ export default function WorldOverlay({
                 <p className="font-serif text-[19px] text-ink">No mapped trail matches those filters.</p>
                 <p className="mx-auto mt-1.5 max-w-[34ch] text-[12px] leading-relaxed text-muted">
                   {hasDetails
-                    ? "Try clearing the filters — a few more iconic routes are referenced further down."
+                    ? "Try clearing the filters - a few more iconic routes are referenced further down."
                     : "Try clearing the filters or the search text."}
                 </p>
               </div>

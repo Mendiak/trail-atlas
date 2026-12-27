@@ -14,9 +14,10 @@
     "data:gr11:elevation": "node scripts/fetch-elevation.mjs 100",
     "data:gr11:build": "node scripts/build-data.mjs",
     "data:routes:osm": "node scripts/fetch-extra-osm.mjs",
+    "data:routes:pois": "node scripts/fetch-extra-pois.mjs",
     "data:routes:elevation": "node scripts/build-extra-routes.mjs",
     "data:catalog": "node scripts/build-catalog.mjs",
-    "data:build": "npm run data:gr11:track && npm run data:gr11:elevation && npm run data:gr11:build && npm run data:routes:elevation && npm run data:catalog"
+    "data:build": "npm run data:gr11:track && npm run data:gr11:elevation && npm run data:gr11:build && npm run data:routes:pois && npm run data:routes:elevation && npm run data:catalog"
   },
   "dependencies": {
     "d3-array": "^3.2.5",

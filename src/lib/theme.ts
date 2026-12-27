@@ -34,7 +34,7 @@ export function toggleTheme(): Theme {
     if (stored) localStorage.setItem(STORAGE_KEY, stored);
     else localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Storage may be blocked — the override still applies for this page view.
+    // Storage may be blocked - the override still applies for this page view.
   }
   const m = meta();
   if (m) m.content = stored ?? "light dark";

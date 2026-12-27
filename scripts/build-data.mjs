@@ -21,7 +21,7 @@ fs.mkdirSync(routeOutDir, { recursive: true });
 const readRaw = (name) => {
   const p = path.join(rawDir, name);
   if (!fs.existsSync(p)) {
-    console.warn(`  ! missing ${name} — skipping`);
+    console.warn(`  ! missing ${name} - skipping`);
     return null;
   }
   return JSON.parse(fs.readFileSync(p, "utf8"));
@@ -29,7 +29,7 @@ const readRaw = (name) => {
 
 const track = JSON.parse(fs.readFileSync(path.join(root, "data", "intermediate", "track.json"), "utf8"));
 const elevFile = fs.readdirSync(rawDir).find((f) => /^gr11-elevation-eudem25m-\d+m\.json$/.test(f));
-if (!elevFile) throw new Error("Elevation cache not found — run scripts/fetch-elevation.mjs first");
+if (!elevFile) throw new Error("Elevation cache not found - run scripts/fetch-elevation.mjs first");
 const elevCache = JSON.parse(fs.readFileSync(path.join(rawDir, elevFile), "utf8"));
 const SPACING = elevCache.spacingM;
 
@@ -79,8 +79,8 @@ function smooth(arr, w) {
   }
   return out;
 }
-const eleSmooth5 = smooth(rawEle, 5); // 500 m — used for ascent/descent
-const eleDisplay = smooth(rawEle, 3); // 300 m — used for chart & min/max
+const eleSmooth5 = smooth(rawEle, 5); // 500 m - used for ascent/descent
+const eleDisplay = smooth(rawEle, 3); // 300 m - used for chart & min/max
 
 const stageOfDist = (d) => {
   for (const b of stageBounds) if (d >= b.startM - 0.01 && d < b.endM - 0.01) return b.number;
@@ -180,7 +180,7 @@ const stages = track.stages.map((s, i) => {
     endDistM: Math.round(b.endM),
     bbox: bbox(coords),
     coords: displayCoords.map(([lon, lat]) => [round(lon, 5), round(lat, 5)]),
-    sources: ["OpenStreetMap (ODbL) — FEEC stage relation " + s.officialCode + ` (rel ${s.osmRelationId})`],
+    sources: ["OpenStreetMap (ODbL) - FEEC stage relation " + s.officialCode + ` (rel ${s.osmRelationId})`],
     dataQuality: {
       calculated: true,
       droppedLengthM: Math.round(s.droppedLengthM || 0),
@@ -213,7 +213,7 @@ const variants = track.variants.map((v, i) => {
     uncoveredLengthM: Math.round(v.droppedLengthM || 0),
     bbox: bbox(v.coords),
     coords: simplify(v.coords, 8).map(([lon, lat]) => [round(lon, 5), round(lat, 5)]),
-    sources: [`OpenStreetMap (ODbL) — relation ${v.osmRelationId}`],
+    sources: [`OpenStreetMap (ODbL) - relation ${v.osmRelationId}`],
   };
 });
 
@@ -497,7 +497,7 @@ const profile = {
   routeId: "gr11",
   spacingM: SPACING,
   totalDistanceM: Math.round(totalDistM),
-  elevationSource: "EU-DEM v1.1 (25 m) via OpenTopoData — Copernicus Land Monitoring Service",
+  elevationSource: "EU-DEM v1.1 (25 m) via OpenTopoData - Copernicus Land Monitoring Service",
   smoothing: "3-sample moving average for display, 5-sample (500 m) for ascent/descent",
   samples: profileSamples,
   stageBounds: stageBounds.map((b) => ({ stage: b.number, startM: Math.round(b.startM), endM: Math.round(b.endM) })),
@@ -564,16 +564,16 @@ const routeSummary = {
   valueNote:
     "Distance is calculated from OpenStreetMap route geometry. Elevation gain, loss and extrema are calculated from EU-DEM v1.1 (25 m) sampled every 100 m and smoothed over 500 m; they are estimates, not official federation figures.",
   sources: [
-    { name: "OpenStreetMap — GR 11 stage relations (FEEC Senda Pirenaica E01–E37 + variants)", url: "https://www.openstreetmap.org/relation/10603082", license: "ODbL 1.0", accessed: new Date().toISOString().slice(0, 10) },
+    { name: "OpenStreetMap - GR 11 stage relations (FEEC Senda Pirenaica E01-E37 + variants)", url: "https://www.openstreetmap.org/relation/10603082", license: "ODbL 1.0", accessed: new Date().toISOString().slice(0, 10) },
     { name: "EU-DEM v1.1 elevation model via OpenTopoData", url: "https://www.opentopodata.org/datasets/eudem/", license: "Copernicus Land Monitoring Service (EEA)", accessed: new Date().toISOString().slice(0, 10) },
-    { name: "FEEC — Sender del Pirineu (GR 11) official stage info", url: "https://senders.feec.cat/gr-11", license: "reference only", accessed: new Date().toISOString().slice(0, 10) },
+    { name: "FEEC - Sender del Pirineu (GR 11) official stage info", url: "https://senders.feec.cat/gr-11", license: "reference only", accessed: new Date().toISOString().slice(0, 10) },
   ],
   lastVerified: new Date().toISOString().slice(0, 10),
   updatedAt: new Date().toISOString(),
   direction: GR11.direction,
   links: GR11.links,
   stageNumberingNote:
-    "Stages are numbered 1–37 in the atlas direction (west → east). The official FEEC stage codes (E37 → E01) are kept in each stage's officialCode field.",
+    "Stages are numbered 1-37 in the atlas direction (west → east). The official FEEC stage codes (E37 → E01) are kept in each stage's officialCode field.",
 };
 
 const route = {

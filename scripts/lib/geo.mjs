@@ -54,7 +54,7 @@ export const VARIANT_ROLES = new Set([
  */
 export function assembleRelation(
   rel,
-  { snapM = 20, excludeRoles = VARIANT_ROLES, joinComponents = false, chain = null, debugComponents = false } = {},
+  { snapM = 20, excludeRoles = VARIANT_ROLES, joinComponents = false, chain = null, debugComponents = false, pairOddNodes = true, pruneSpurs = false } = {},
 ) {
   const allMembers = (rel.members || []).filter(
     (m) => m.type === "way" && Array.isArray(m.geometry) && m.geometry.length > 1,
@@ -337,7 +337,7 @@ export function assembleRelation(
 
   // ---- default: largest component only ----
   if (!joinComponents) {
-    const main = buildComponent(comps[0].idxs);
+    const main = buildComponent(comps[0].idxs, { pruneSpurs, pairOddNodes });
     const droppedLengthM = comps.slice(1).reduce((s, c) => s + c.len, 0);
     return {
       coords: main.coords,
@@ -467,7 +467,7 @@ export function sliceByDistance(coords, startM, endM) {
   return out;
 }
 
-/** Douglas–Peucker simplification for display geometry. */
+/** Douglas-Peucker simplification for display geometry. */
 export function simplify(coords, toleranceM) {
   if (coords.length <= 3) return coords.slice();
   // project to local metres (equirectangular) for distance checks

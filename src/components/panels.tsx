@@ -378,14 +378,14 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
     .map(Number)
     .filter(Number.isFinite)
     .sort((a, b) => a - b);
-  // Sequential grayscale ramp — one step per elevation band (see globals.css).
+  // Sequential grayscale ramp - one step per elevation band (see globals.css).
   const palette = Array.from({ length: 7 }, (_, i) => `var(--elev-${i + 1})`);
   const fmt = (n: number) => n.toLocaleString("en-US");
   const bands = thresholds.length
     ? [
         { label: `< ${fmt(thresholds[0])} m`, pct: Math.max(0, 100 - (th[String(thresholds[0])] ?? 0)), color: palette[0] },
         ...thresholds.slice(1).map((t, i) => ({
-          label: `${fmt(thresholds[i])}–${fmt(t)} m`,
+          label: `${fmt(thresholds[i])}-${fmt(t)} m`,
           pct: Math.max(0, (th[String(thresholds[i])] ?? 0) - (th[String(t)] ?? 0)),
           color: palette[Math.min(palette.length - 1, i + 1)],
         })),
@@ -685,7 +685,7 @@ export function StageDetailContent({
         <DifficultyDots level={stage.difficulty.level} />
       </div>
       <p className="mt-1.5 text-[11px] leading-relaxed text-faint">
-        {formatDuration(stage.estimatedMinutes)} at a steady pace — {stage.difficulty.basis.replace("calculated: ", "")}. No official difficulty grading exists for these stages.
+        {formatDuration(stage.estimatedMinutes)} at a steady pace - {stage.difficulty.basis.replace("calculated: ", "")}. No official difficulty grading exists for these stages.
       </p>
 
       <div className="mt-3.5 flex gap-2">
@@ -764,7 +764,7 @@ export function StageDetailContent({
           </ul>
           {groups.water.length > 5 && (
             <p className="mt-1 px-2 text-[11px] text-faint">
-              + {groups.water.length - 5} more water sources on this stage — enable the layer to see them on the map.
+              + {groups.water.length - 5} more water sources on this stage - enable the layer to see them on the map.
             </p>
           )}
         </section>
@@ -778,7 +778,7 @@ export function StageDetailContent({
           className="ta-btn-soft justify-start disabled:cursor-not-allowed disabled:opacity-40"
         >
           <IconChevronLeft size={14} />
-          <span className="truncate">{prev ? `Stage ${prev.number}` : "—"}</span>
+          <span className="truncate">{prev ? `Stage ${prev.number}` : "-"}</span>
         </button>
         <button
           type="button"
@@ -786,14 +786,14 @@ export function StageDetailContent({
           onClick={() => next && onSelectStage(next.number)}
           className="ta-btn-soft justify-end disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <span className="truncate">{next ? `Stage ${next.number}` : "—"}</span>
+          <span className="truncate">{next ? `Stage ${next.number}` : "-"}</span>
           <IconChevronRight size={14} />
         </button>
       </div>
       <p className="mt-2.5 text-[11px] leading-relaxed text-faint">
         Distances and elevation change calculated from OpenStreetMap geometry (ODbL) and{" "}
         {/SRTM/i.test(data.profile.elevationSource) ? "SRTM 90 m" : "EU-DEM 25 m"} elevation data. Stage stopovers are
-        snapped to the mapped route — see Method &amp; limits.
+        snapped to the mapped route - see Method &amp; limits.
       </p>
     </div>
   );
@@ -864,10 +864,10 @@ export function PoiDetailContent({
           <span className="font-medium text-ink tabular-nums">{kmAlong}</span> of the route
           {poi.offsetM > 30 ? (
             <>
-              {" "}— about <span className="font-medium text-ink">{poi.offsetM >= 1000 ? `${(poi.offsetM / 1000).toFixed(1)} km` : `${poi.offsetM} m`}</span> from the trail.
+              {" "}- about <span className="font-medium text-ink">{poi.offsetM >= 1000 ? `${(poi.offsetM / 1000).toFixed(1)} km` : `${poi.offsetM} m`}</span> from the trail.
             </>
           ) : (
-            <> — right on the trail.</>
+            <> - right on the trail.</>
           )}
         </div>
         {hasStages && poi.stage > 0 && (

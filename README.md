@@ -2,7 +2,7 @@
 
 *Interactive cartographic atlas of the world's great mountain trails.*
 
-![Trail Atlas — long-distance trails, one atlas](public/og-image.png)
+![Trail Atlas - long-distance trails, one atlas](public/og-image.png)
 
 **Live site:** [trail-atlas.vercel.app](https://trail-atlas.vercel.app) · **Methodology:** [About](https://trail-atlas.vercel.app/about) · **Data notes:** [docs/data.md](docs/data.md)
 
@@ -15,27 +15,36 @@ Trail Atlas is a static, open-data atlas. Every documented trail gets an interac
 | Trail | Continent · Countries | Length | Ascent | High point | Stages · Variants |
 | --- | --- | ---: | ---: | ---: | :---: |
 | **GR 11 · Senda Pirenaica** | Europe · Spain, Andorra, France | 840.8 km | 38,690 m | 2,788 m | 37 · 15 |
-| **TMB · Tour du Mont Blanc** | Europe · France, Italy, Switzerland | 167.8 km | 9,130 m | 2,521 m | — · 7 |
-| **GR 20 · Corsica** | Europe · France | 184.2 km | 10,710 m | 2,567 m | — · 2 |
-| **Alta Via 1 · Dolomites** | Europe · Italy | 118.2 km | 6,450 m | 2,569 m | — |
-| **AV2 · Alta Via 2** | Europe · Italy | 178.1 km | 11,850 m | 2,943 m | — |
-| **Machame Route · Kilimanjaro** | Africa · Tanzania | 39.8 km | 5,000 m | 5,862 m | — |
-| **JMT · John Muir Trail** | North America · United States | 337.0 km | 13,090 m | 4,389 m | — |
-| **Inca Trail · Machu Picchu** | South America · Peru | 35.9 km | 2,250 m | 4,199 m | — |
-| **O Circuit · Torres del Paine** | South America · Chile | 92.9 km | 2,380 m | 1,176 m | — |
+| **TMB · Tour du Mont Blanc** | Europe · France, Italy, Switzerland | 167.8 km | 9,130 m | 2,521 m | 11 · 7 |
+| **GR 20 · Corsica** | Europe · France | 184.2 km | 10,710 m | 2,567 m | 16 · 2 |
+| **Alta Via 1 · Dolomites** | Europe · Italy | 118.2 km | 6,450 m | 2,569 m | 8 |
+| **AV2 · Alta Via 2** | Europe · Italy | 178.1 km | 11,850 m | 2,943 m | 14 |
+| **Machame Route · Kilimanjaro** | Africa · Tanzania | 39.8 km | 5,000 m | 5,862 m | 7 |
+| **JMT · John Muir Trail** | North America · United States | 337.0 km | 13,090 m | 4,389 m | 12 |
+| **Inca Trail · Machu Picchu** | South America · Peru | 35.9 km | 2,250 m | 4,199 m | 4 |
+| **O Circuit · Torres del Paine** | South America · Chile | 92.9 km | 2,380 m | 1,176 m | 10 |
+| **Everest Base Camp Trek · Khumbu** | Asia · Nepal | 54.2 km | 3,310 m | 5,308 m | 4 |
+| **Annapurna Circuit · Thorong La** | Asia · Nepal | 248.5 km | 13,150 m | 5,406 m | 13 |
+| **Kumano Kodo · Nakahechi** | Asia · Japan | 78.6 km | 3,340 m | 860 m | 5 |
+| **Milford Track · Fiordland** | Oceania · New Zealand | 53.9 km | 1,290 m | 1,112 m | 4 |
+| **Routeburn Track** | Oceania · New Zealand | 31.7 km | 1,160 m | 1,298 m | 3 |
+| **Kepler Track** | Oceania · New Zealand | 61.9 km | 1,650 m | 1,394 m | 4 |
+| **Tongariro Northern Circuit** | Oceania · New Zealand | 44.4 km | 1,240 m | 1,836 m | 4 |
+| **Overland Track · Cradle Mountain** | Oceania · Australia | 77.9 km | 1,480 m | 1,266 m | 7 |
 
-*Distances, ascent and elevation profiles are calculated estimates, not official figures. Ten more iconic routes are listed on the atlas roadmap.*
+*Distances, ascent, elevation profiles and stage breakdowns are calculated estimates, not official figures. Thirteen more iconic routes are listed on the atlas roadmap.*
 
 ## What's inside
 
-- **Trail entry** — a guided carousel of documented routes, each framed on the map. Autoplay pauses on hover, focus, hidden tabs and reduced-motion preferences.
-- **World Explorer** — every route pinned on one map, with search and filters by continent, country, type and distance.
-- **Route Explorer** — a custom minimalist topographic style: hillshade, muted landcover, subtle labels, 3D terrain.
-- **Elevation profile** — built with D3 and synchronized with the map: hover to follow the trail, select a stage to zoom in.
-- **Stages and statistics** — distance, estimated time, ascent and descent per stage; elevation distribution, regional split, highest and lowest points.
-- **Layers** — main trail, variants, stages, refuges, villages, peaks, passes, water sources, transport and protected areas.
-- **Light and dark** — a neutral grayscale system where color is reserved for map data and infographics.
-- **Open data** — sources, licences and methods are documented in the interface and in [docs/data.md](docs/data.md).
+- **Trail entry** - a guided carousel of documented routes, each framed on the map. Autoplay pauses on hover, focus, hidden tabs and reduced-motion preferences.
+- **World Explorer** - every route pinned on one map, with search and filters by continent, country, type and distance.
+- **Route Explorer** - a custom minimalist topographic style: hillshade, muted landcover, subtle labels, 3D terrain.
+- **Elevation profile** - built with D3 and synchronized with the map: hover to follow the trail, select a stage to zoom in.
+- **Stages and statistics** — every route is split into day stages (37 for the GR 11, 3–16 for the rest) with distance, estimated time, ascent/descent and difficulty (all calculated); elevation distribution, regional split, highest and lowest points.
+- **Layers** — main trail, variants, stages, refuges, villages, peaks, passes, lakes, rivers, water sources, transport and protected areas, with points of interest compiled for all 17 routes.
+- **Three continents beyond Europe** — Nepal (Everest Base Camp, Annapurna Circuit), Japan (Kumano Kodo Nakahechi) and Oceania (Milford, Routeburn, Kepler, Tongariro and the Overland Track), alongside the European, African and American routes.
+- **Light and dark** - a neutral grayscale system where color is reserved for map data and infographics.
+- **Open data** - sources, licences and methods are documented in the interface and in [docs/data.md](docs/data.md).
 
 ## Stack
 
@@ -86,11 +95,12 @@ npm run data:gr11:track        # stitch relations into continuous polylines
 npm run data:gr11:elevation    # OpenTopoData EU-DEM 25 m, sampled every 100 m
 npm run data:gr11:build        # stats, profile, route.json, POIs
 npm run data:routes:osm        # Overpass: relations for the other trails
-npm run data:routes:elevation  # stitch, sample elevations, compute stats
+npm run data:routes:pois       # Overpass: POI extracts around the other trails
+npm run data:routes:elevation  # stitch, sample elevations, compute stages, stats and POIs
 npm run data:catalog           # build catalog.json and previews.json
 ```
 
-Editorial metadata, links and dataset choice per trail live in [`scripts/routes.config.mjs`](scripts/routes.config.mjs). To add a route: add its OSM relation id to `scripts/fetch-extra-osm.mjs`, describe it in `routes.config.mjs`, run the pipeline and rebuild.
+Editorial metadata, links, dataset choice and stage stopovers per trail live in [`scripts/routes.config.mjs`](scripts/routes.config.mjs). To add a route: add its OSM relation id to `scripts/fetch-extra-osm.mjs`, describe it in `routes.config.mjs` (including its `stagesPlan`), run the pipeline and rebuild.
 
 ## Deploy
 
@@ -98,10 +108,10 @@ Static export, no server runtime. On Vercel, import the repository with the **Ne
 
 ## Credits and licences
 
-- **Route geometry and POIs** — © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/).
-- **Elevation** — EU-DEM v1.1, Copernicus Land Monitoring Service (EEA); SRTM 90 m, NASA/USGS. Both via [OpenTopoData](https://www.opentopodata.org).
-- **Basemap** — [OpenFreeMap](https://openfreemap.org) / OpenMapTiles. **Terrain tiles** — Mapzen / AWS Terrain Tiles.
-- **External links** — official organisations and Wikipedia belong to their respective owners.
+- **Route geometry and POIs** - © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/).
+- **Elevation** - EU-DEM v1.1, Copernicus Land Monitoring Service (EEA); SRTM 90 m, NASA/USGS. Both via [OpenTopoData](https://www.opentopodata.org).
+- **Basemap** - [OpenFreeMap](https://openfreemap.org) / OpenMapTiles. **Terrain tiles** - Mapzen / AWS Terrain Tiles.
+- **External links** - official organisations and Wikipedia belong to their respective owners.
 
 Full provenance, calculation methods and limitations: [docs/data.md](docs/data.md).
 

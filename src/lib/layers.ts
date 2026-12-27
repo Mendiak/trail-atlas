@@ -18,7 +18,7 @@ export interface LayerDef {
   id: LayerId;
   label: string;
   group: "Route" | "Places & terrain" | "Points of interest";
-  /** CSS colour token — resolves per colour scheme (see globals.css). */
+  /** CSS colour token - resolves per colour scheme (see globals.css). */
   color: string;
   category?: PoiCategory;
   defaultVisible: boolean;

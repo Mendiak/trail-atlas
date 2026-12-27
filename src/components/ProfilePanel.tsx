@@ -249,7 +249,7 @@ export default function ProfilePanel({
             </button>
           ) : (
             <span className="truncate text-[11.5px] text-muted">
-              {formatKm(profile.totalDistanceM)} · {minEle.toLocaleString("en-US")}–{maxEle.toLocaleString("en-US")} m
+              {formatKm(profile.totalDistanceM)} · {minEle.toLocaleString("en-US")}-{maxEle.toLocaleString("en-US")} m
               <span className="mx-1.5 text-faint">·</span>
               <span className="hidden sm:inline">calculated from {datasetLabel} · hover to sync with the map</span>
               <span className="sm:hidden">hover to sync</span>

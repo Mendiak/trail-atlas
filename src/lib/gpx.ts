@@ -67,7 +67,7 @@ export function downloadStageGpx(route: RouteData, profile: ProfileData, stage: 
     const p = profile.samples[bi];
     push(c[0], c[1], p ? p[1] : stage.avgElevationM);
   }
-  const label = `${route.shortName} — Stage ${String(stage.number).padStart(2, "0")} · ${stage.from} → ${stage.to}`;
+  const label = `${route.shortName} - Stage ${String(stage.number).padStart(2, "0")} · ${stage.from} → ${stage.to}`;
   const gpx = buildGpx(label, [{ name: label, points: pts }], elevationLabel(profile));
   download(
     `${route.slug}-stage-${String(stage.number).padStart(2, "0")}-${slug(stage.from) || "start"}-${slug(stage.to) || "end"}.gpx`,
@@ -92,7 +92,7 @@ export function downloadRouteGpx(route: RouteData, profile: ProfileData) {
           points: profile.samples.map((p) => ({ lon: p[3], lat: p[4], ele: p[1] })),
         },
       ];
-  const gpx = buildGpx(`${route.name} — Trail Atlas`, tracks, elevationLabel(profile));
+  const gpx = buildGpx(`${route.name} - Trail Atlas`, tracks, elevationLabel(profile));
   download(`${route.slug}-trail-atlas.gpx`, gpx);
 }
 

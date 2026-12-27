@@ -935,7 +935,7 @@ export default function MapView({
         map.setTerrain(null);
       }
     } catch {
-      // Terrain unavailable (e.g. WebGL context limits) — keep the 2D map usable.
+      // Terrain unavailable (e.g. WebGL context limits) - keep the 2D map usable.
     }
   }, [mapReady, terrainOn, view, styleEpoch]);
 
@@ -1180,7 +1180,7 @@ export default function MapView({
             type="button"
             onClick={onResetView}
             aria-label="Reset view to the whole route, flat and north up"
-            title="Reset view — flat, north up, full route"
+            title="Reset view - flat, north up, full route"
             className="ta-btn-square"
           >
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -1192,7 +1192,7 @@ export default function MapView({
             onClick={toggleTerrain}
             aria-label={terrainOn ? "Switch to flat 2D map" : "Tilt the map into 3D terrain"}
             aria-pressed={terrainOn}
-            title={terrainOn ? "Back to flat map" : "3D terrain — see the mountains and valleys"}
+            title={terrainOn ? "Back to flat map" : "3D terrain - see the mountains and valleys"}
             className={`ta-btn-square text-[11px] font-semibold tracking-[0.03em] ${
               terrainOn ? "!border-trail !bg-trail !text-on-ink" : ""
             }`}
@@ -1440,7 +1440,7 @@ function applySelection(map: MlMap, selectedStage: number | null, selectedPoiId:
     try {
       map.setFeatureState({ source: "ta-pois", id: selectedPoiId }, { selected: true });
     } catch {
-      // feature id not present in source — ignore
+      // feature id not present in source - ignore
     }
   }
   selectionState.prevPoi = selectedPoiId;
@@ -1465,7 +1465,7 @@ async function zoomIntoCluster(
     const zoom = Math.min(Math.max(expansion + 0.35, map.getZoom() + 1.4), 10.5);
     map.easeTo({ center, zoom, duration: 700, essential: true });
   } catch {
-    // Cluster no longer exists (data refreshed mid-click) — ignore.
+    // Cluster no longer exists (data refreshed mid-click) - ignore.
   }
 }
 
@@ -1522,7 +1522,7 @@ function pickFeature(
       if (hits.length) return { kind: "stage", feature: hits[0] as unknown as { properties?: Record<string, unknown> } };
     }
   } catch {
-    // queryRenderedFeatures throws for layers not yet loaded — ignore
+    // queryRenderedFeatures throws for layers not yet loaded - ignore
   }
   return null;
 }

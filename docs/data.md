@@ -7,52 +7,83 @@ Trail Atlas separates **presentation** (Next.js components under `src/`) from **
 | Route | OSM relation(s) | Direction in atlas | Notes |
 | --- | --- | --- | --- |
 | GR 11 · Senda Pirenaica | FEEC stage relations E01–E37 (`10603074`, `10603073`, … `10605304`) + 15 variants | West → east (Cabo de Higuer → Cap de Creus) | Stage relations assembled individually, reversed and renumbered 1–37. Official FEEC code kept as `officialCode` (E37 → E01). |
-| Tour du Mont Blanc | `9678362` (Itinéraire principal) + 7 variant relations | Circular, Chamonix valley → Aosta Valley → Valais | Alternative variants from the TMB superroute `124456`. |
+| Tour du Mont Blanc | `9678362` (Itinéraire principal) + 7 variant relations | Circular, La Flégère → Valais → Aosta Valley → Haute-Savoie | Alternative variants from the TMB superroute `124456`. |
 | GR 20 | `12484370` (GR 20 Principale) + `1771390`, `9627013` variants | Calenzana → Conca | |
 | Alta Via 1 | `177743` (ways with roles *alternative / approach / excursion* excluded) | Lago di Braies → Belluno | Relation geometry digitised south → north; reversed to the classic direction. |
-| Alta Via 2 | `404914` | Bressanone → Feltre | |
+| Alta Via 2 | `404914` (variant roles excluded) | Bressanone → Feltre | The relation traverses the Contrin–Marmolada section twice (out-and-back side paths); the assembled line includes ~8.9 km of duplicated edges (178.1 km total). |
 | Machame Route · Kilimanjaro | `8737224` | Machame Gate → Uhuru Peak | Two mapped sections joined by one 1.4 km straight connector. |
-| John Muir Trail | `1244828` | Yosemite Valley → Mount Whitney | |
-| Inca Trail | `15703494` (Camino Inca a Machu Picchu) | Sacred Valley → Machu Picchu | Ways with roles *alternative / approach* excluded. |
-| O Circuit · Torres del Paine | `7705906` (Circuito O) | Circular | One *excursion* member excluded. |
+| John Muir Trail | `1244828` | Happy Isles (Yosemite Valley) → Mount Whitney | |
+| Inca Trail | `15703494` (Camino Inca a Machu Picchu) | Km 82 (Piskacucho) → Machu Picchu | Ways with roles *alternative / approach* excluded. |
+| O Circuit · Torres del Paine | `7705906` (Circuito O) | Circular, from the Lago Grey suspension bridge | One *excursion* member excluded. |
+| Everest Base Camp Trek | Four stage relations of superroute `1189003`: `20257603` (Lukla–Namche), `20257598` (Namche–Dingboche), `20257597` (Dingboche–Lobuche), `20257596` (Lobuche–EBC) | Lukla → Namche Bazaar → Dingboche → Lobuche → Everest Base Camp | Relations chained in walking order; the first and fourth are reversed to match the direction. |
+| Annapurna Circuit | `1187310` | Besisahar → Manang → Thorong La → Muktinath → Jomsom → Tatopani → Nayapul | Mapped as four large pieces plus a 200 m fragment: chained in walking order (two pieces reversed). A **9.8 km straight connector** between Jomsom and south of Marpha bridges an unmapped road section; the piece between Tatopani and Ghorepani contains side paths (~13 km of duplicated out-and-back edges). |
+| Kumano Kodo · Nakahechi | `17094646` (Takijiri → Kumano Hongu Taisha) + `17130940` (Dainichigoe) + `17097762` (Yunomine Onsen) + `17097854` (Kokumotorigoe) + `17095001` (Okumotorigoe), chained | Takijiri-oji → Hongu Taisha → Yunomine Onsen → Koguchi → Nachi Station | The four connecting legs are mapped east → west and reversed; a 54 m crossing at Nachi Station is bridged. |
+| Milford Track | `1385121` (GW-07) | Glade Wharf → Sandfly Point | |
+| Routeburn Track | `1385139` (GW-06) | Routeburn Shelter → The Divide | Mapped The Divide → Routeburn Shelter; reversed to the classic direction. |
+| Kepler Track | `1385141` (GW-08) | Kepler Carpark → Rainbow Reach | |
+| Tongariro Northern Circuit | `173345` (GW-02) | Circular, Whakapapa Village → Mangatepopo → Oturere → Waihohonu → Whakapapa Village | Mapped via Waihohonu first; reversed to the classic direction. |
+| Overland Track | Section relations `7765187` … `7765182` of superroute `1673569` | Ronny Creek (Cradle Mountain) → Cynthia Bay (Lake St Clair) | Six mapped sections chained in walking order; a 185 m crossing at Waterfall Valley is bridged. |
 
-Planned-only (links, no geometry): **Laugavegur** (`1225037`) and **Lycian Way** (`51855`). Their OpenStreetMap relations are currently fragmented (Laugavegur is split by a missing ~11 km middle section; Lycian Way resolves into many disconnected pieces with unmapped links), so no reliable continuous line and elevation profile can be calculated yet. They remain referenced in the World Explorer roadmap.
+Planned-only (metadata and links, no geometry): **Pacific Crest Trail**, **Appalachian Trail**, **Te Araroa**, **Haute Route**, **Kungsleden**, **Laugavegur** (`1225037`), **Lycian Way** (`51855`), **GR 10**, **Haute Randonnée Pyrénéenne**, **Manaslu Circuit**, **Kumano Kodo · Kohechi** (`17131166`), **Shikoku 88 Temple Pilgrimage**, **Australian Alps Walking Track**. Laugavegur and the Lycian Way stay on the roadmap because their OpenStreetMap relations are fragmented (Laugavegur is split by a missing ~11 km middle section; the Lycian Way resolves into many disconnected pieces with unmapped links), so no reliable continuous line and elevation profile can be calculated yet.
 
 Assembly (`scripts/lib/geo.mjs` → `assembleRelation`):
 
 1. Member ways' endpoints within 20 m are merged into graph nodes.
-2. Only the largest connected component is kept; detached side segments are ignored (recorded as `droppedLengthM`).
-3. The component is traversed with Hierholzer's algorithm; extra odd-degree nodes are paired with duplicated shortest paths so the polyline stays continuous.
-- Assembly skips way members with variant roles (`alternative`, `approach`, `excursion`, `variant`, `link`, `connection`) so approaches and excursions do not pollute the main line (e.g. Alta Via 1 drops from ~250 km to 118 km, Inca Trail from 41 km to 36 km).
-4. The direction is anchored to the first member's start point. The GR 11 stages are reversed to follow the atlas west → east direction; Alta Via 1 is reversed to Lago di Braies → Belluno.
-5. Display geometry is simplified with Douglas–Peucker (8 m tolerance for route lines, 25–60 m for rivers/protected areas).
+2. Ways with variant roles (`alternative`, `approach`, `excursion`, `variant`, `link`, `connection`) are skipped so approaches and excursions do not pollute the main line (e.g. Alta Via 1 drops from ~250 km to 118 km, Alta Via 2 from 384 km to 178 km, Inca Trail from 41 km to 36 km).
+3. By default only the largest connected component is kept; detached side segments are ignored (recorded as `droppedLengthM`).
+4. The component is traversed with Hierholzer's algorithm; odd-degree nodes are paired with duplicated shortest paths so the polyline stays continuous (this is what produces the duplicated edges noted for Alta Via 2 and Annapurna).
+5. A relation can also be assembled from an explicit `chain` of components (used for Annapurna, whose four pieces are listed in walking order in `routes.config.mjs`) or from several relations (`mainParts`, used for the Everest Base Camp Trek, Kumano Kodo and Overland Track). Small gaps between chained pieces are bridged with straight connectors and reported in the build log.
+6. The direction is anchored to the first member's start point, then per-route `reverse` flags and `mainParts` orientations give the walking direction listed above.
+7. Display geometry is simplified with Douglas–Peucker (8 m tolerance for route lines, 25–60 m for rivers/protected areas).
+
+**Connector gaps (straight lines where the mapping is incomplete, included in distances):** Machame 1.4 km · Annapurna 9.8 km (Jomsom area; ~0.5 km at Thorong La) · Overland 185 m · Kumano 54 m.
 
 **Data quality note (GR 11):** stage E36 (Elizondo → Bera) contains detached shortcut segments in OSM (~210 m) which are not drawn; a few variants have unmapped gaps (e.g. GR 11.1) — their uncovered length is reported in the interface.
-
-**Connector gaps:** the Machame Route relation is mapped as two sections (lower forest and summit area) joined in the atlas by a 1.4 km straight connector, included in the 39.8 km distance.
 
 ## 2. Elevation
 
 | Dataset | Routes | Resolution | Provider | Licence |
 | --- | --- | --- | --- | --- |
 | EU-DEM v1.1 | GR 11, TMB, GR 20, Alta Via 1, Alta Via 2 | 25 m | OpenTopoData public API | © European Union, Copernicus Land Monitoring Service (EEA) |
-| SRTM 90 m (NASA/USGS) | Machame Route, John Muir Trail, Inca Trail, O Circuit | 90 m | OpenTopoData public API | NASA / USGS (public domain) |
+| SRTM 90 m (NASA/USGS) | Machame Route, John Muir Trail, Inca Trail, O Circuit, Everest Base Camp Trek, Annapurna Circuit, Kumano Kodo, Milford Track, Routeburn Track, Kepler Track, Tongariro Northern Circuit, Overland Track | 90 m | OpenTopoData public API | NASA / USGS (public domain) |
+
+SRTM has near-global coverage between 60° N and 56° S, which covers every non-European route in the atlas.
 
 Method:
 
 - The line is resampled every **100 m** using haversine distances (WGS84 sphere, R = 6,371,008.8 m).
-- Elevations are fetched per point (batches of 100) and cached in `data/raw/extra-elev-*.json`. Missing/nodata values (14 in the GR 11) are linearly interpolated between neighbours.
+- Elevations are fetched per point (batches of 100) and cached in `data/raw/extra-elev-*.json` (and `data/raw/gr11-elevation-*.json` for the GR 11). Missing/nodata values are linearly interpolated between neighbours.
 - Display/profile values use a **3-sample (300 m) centred moving average**.
 - Ascent and descent are summed on a **5-sample (500 m) centred moving average** and rounded to 10 m, to limit DEM noise on steep terrain.
 - `minElevationM`, `maxElevationM`, `avgElevationM` refer to the sampled profile.
 - Estimated walking times use **Naismith's rule**: `minutes = distance_km / 4 × 60 + ascent_m / 600 × 60` (no rests, terrain or weather allowance). Difficulty levels (1–5) are derived from that time and labelled *calculated* everywhere in the UI.
 - Route endpoints may fall at sea level or on DEM grid cells with small negative/zero values; values are clamped at 0 m for display.
 
-**These are reproducible estimates, not official federation figures.** Guides and federations publish different values because of different DEMs, smoothing and whether variants are included.
+**These are reproducible estimates, not official federation figures.** Guides and federations publish different values because of different DEMs, smoothing and whether variants are included. Examples: Thorong La is sampled at ~5,406 m (commonly quoted as 5,416 m); the Everest Base Camp profile peaks at ~5,308 m on the camp area because the 100 m samples and the 500 m smoothing never touch the surrounding summits.
 
-## 3. Points of interest (GR 11)
+## 3. Stages
 
-Collected from OpenStreetMap via Overpass within a corridor of the GR 11 geometry (using `around` on the stage relations):
+Every route is split into day sections. `stageCount`, `stages[]`, `stats.distanceByStage`, `stats.ascentByStage` and `stats.byRegion` in `route.json`, the 3rd value of every `profile.json` sample (`stage`), `stageBounds` and `landmarks` are generated together.
+
+- **GR 11** — 37 stages taken from the official FEEC stage relations (renumbered 1–37 in the atlas west → east direction; FEEC code kept in `officialCode`). Stage statistics come from the same 100 m profile as the whole route.
+- **Everest Base Camp Trek** — 4 stages mirroring the four mapped OSM stage relations: Lukla → Namche Bazaar → Dingboche → Lobuche → Everest Base Camp.
+- **All other 16 routes** — day sections defined in `scripts/routes.config.mjs` (`stagesPlan.stops`): a list of recognised stage towns, refuges, huts, passes or lakes in walking order, each with its own coordinates (`at: [lon, lat]`). For the Everest Base Camp Trek the stopovers and limits mirror the four OSM stage relations; for every other route they are an editorial selection following the classic itinerary.
+
+How the editorial stages are computed (`buildStages` in `scripts/build-extra-routes.mjs`):
+
+1. Stopovers are snapped **in order** to the nearest 100 m sample of the assembled route (searching forward from the previous stop, so circular routes resolve to the correct occurrence). The first and last stops are anchored to the route start and end.
+2. Each stage is the slice of the route between two consecutive boundaries: its geometry is cut from the assembled polyline at those distances, and its distance, ascent/descent (500 m-smoothed), min/max/mean elevation, start/end elevation, Naismith time and difficulty level are calculated from the same profile as the route.
+3. Stage figures therefore add up to the route totals (up to per-stage rounding to 10 m).
+4. Each stage also gets a region label from `stagesPlan.regions`; `byRegion` aggregates distance and ascent per region.
+5. `landmarks` in `profile.json` combine named passes within 1.2 km of the route (from OSM `natural=saddle` / `mountain_pass=yes`, thinned to 1.5 km spacing) with one landmark per stage stopover.
+
+**The editorial stages are suggestions, not official stage lists.** They follow the classic itineraries (e.g. the 16-day GR 20 refuge-to-refuge route, the 8-day Alta Via 1, the 4-day Milford / Kepler / Inca Trail walks, the classic Tour du Mont Blanc stops), but some days are deliberately long (Alta Via 2 Contrin → Fuciade 26.7 km; John Muir Trail Reds Meadow → Mono Creek 48 km). Difficulties are derived only from distance and ascent (no terrain, exposure or altitude factors) and are labelled *calculated*.
+
+Stages by route: GR 11 37 · TMB 11 · GR 20 16 · AV1 8 · AV2 14 · Machame 7 · JMT 12 · Inca 4 · O Circuit 10 · Everest Base Camp 4 · Annapurna Circuit 13 · Kumano Kodo 5 · Milford 4 · Routeburn 3 · Kepler 4 · Tongariro 4 · Overland 7.
+
+## 4. Points of interest
+
+Collected from OpenStreetMap via Overpass API for **all 17 routes**. The GR 11 uses `around` queries on its stage relations (in `data/raw/osm-*.json`); the other routes use one bounding-box extract each (`data/raw/pois/<slug>/points.json`, `rivers.json`, `protected.json`), with elements snapped to the nearest 100 m route sample and kept only inside the corridor radius of their category:
 
 | Category | OSM selection | Corridor radius |
 | --- | --- | --- |
@@ -62,23 +93,23 @@ Collected from OpenStreetMap via Overpass within a corridor of the GR 11 geometr
 | Accommodation | `tourism=hotel / guest_house / hostel / chalet / apartment / motel / bed_and_breakfast`, named | 1.2 km |
 | Villages & towns | `place=village / town / hamlet`, named | 1.5 km |
 | Lakes | `natural=water` + `water=lake / reservoir / pond`, `landuse=reservoir`, named | 2.0 km |
-| Rivers | `waterway=river`, named (line geometry) | 1.5 km |
+| Rivers | `waterway=river`, named (line geometry, midpoint distance) | 1.5 km |
 | Water sources | `natural=spring`, `amenity=drinking_water`, `man_made=water_tap` | 300 m |
 | Transport access | railway station/halt, bus station, bus stop, aerialway station | 0.6 – 1.5 km |
-| Protected areas | `boundary=protected_area / national_park`, `leisure=nature_reserve` in the corridor bounding box | bbox, assembled to polygons |
+| Protected areas | `boundary=protected_area / national_park`, `leisure=nature_reserve`; kept only if they contain a route sample or come within 1.5 km of it | route corridor |
 
-Each feature stores its distance to the nearest 100 m route sample (`distM` from route start, `stage`, `offsetM` from the trail). Elevations from OSM `ele` tags are shown as such; otherwise the DEM value is not substituted for points.
+Each feature stores its distance to the nearest 100 m route sample (`distM` from route start, `stage`, `offsetM` from the trail). Elevations from OSM `ele` tags are shown as such; the DEM value is not substituted for points (only pass landmarks on the profile fall back to the sampled elevation when the OSM tag is missing). Counts per category are stored in `route.json` → `poiCounts`, and the Layers panel only offers layers that exist for the selected route.
 
-Points of interest are only compiled for the GR 11 in this release. Other routes still have route geometry, variants, elevation profile and statistics.
+OSM completeness varies a lot by region: European routes have rich POI coverage (thousands of features), while remote trails such as the John Muir Trail, Machame or the New Zealand Great Walks have fewer mapped services.
 
-## 4. Statistics
+## 5. Statistics
 
-- **Distance by stage / ascent by stage** — from the GR 11 stage datasets.
+- **Distance / ascent by stage** — from the stage datasets described above.
 - **Elevation distribution** — share of the 100 m route samples at or above thresholds 1,000 / 1,500 / 2,000 / 2,500 / 3,000 / 4,000 m (`aboveThresholdPct`).
-- **By region (GR 11)** — stages are assigned to autonomous communities / Andorra; stages crossing a border are attributed to the region where they start. Distances and ascent sum the per-stage values.
+- **By region** — stages are assigned to a region (`stagesPlan.regions` or the GR 11 region table); stages crossing a border are attributed to the region where they start or end, as labelled (e.g. “France → Switzerland”). Distances and ascent sum the per-stage values.
 - **GR 11 country attribution** — the trail runs through Spain and Andorra, with brief crossings into France: the French enclave of Palau-de-Cerdagne (Cerdanya) and short touches on the border ridge near Pic de l'Infern. Verified against OpenStreetMap boundary containment (`is_in`) and reverse geocoding (OpenStreetMap/Nominatim) in December 2026.
 
-## 5. External links
+## 6. External links
 
 Every route in `scripts/routes.config.mjs` carries a `links` array. Link targets were checked in December 2026:
 
@@ -91,19 +122,32 @@ Every route in `scripts/routes.config.mjs` carries a `links` array. Link targets
 - **John Muir Trail** — NPS Yosemite John Muir Trail page, John Muir Trail Foundation, Wikipedia, OSM `1244828`.
 - **Inca Trail** — Wikipedia (EN), Machu Picchu official portal (`machupicchu.gob.pe`), OSM `15703494`.
 - **O Circuit** — CONAF Torres del Paine, Wikipedia (EN/ES), OSM `7705906`.
-- **Roadmap (metadata + links only)** — Pacific Crest Trail, Appalachian Trail, Te Araroa, Haute Route, Kungsleden, Laugavegur, Lycian Way, Everest Base Camp Trek, GR 10, Haute Randonnée Pyrénéenne.
+- **Everest Base Camp Trek** — Nepal Tourism Board (`ntb.gov.np`), Wikipedia (Everest Base Camp, Khumbu), OSM superroute `1189003`.
+- **Annapurna Circuit** — NTNC / Annapurna Conservation Area Project (`ntnc.org.np`), Nepal Tourism Board, Wikipedia, OSM `1187310`.
+- **Kumano Kodo · Nakahechi** — Tanabe City Kumano Tourism Bureau (`tb-kumano.jp`), Wikipedia, OSM `17094646`.
+- **Milford Track** — DOC (Department of Conservation) track page, Wikipedia, OSM `1385121`.
+- **Routeburn Track** — DOC track page, Wikipedia, OSM `1385139`.
+- **Kepler Track** — DOC track page, Wikipedia, OSM `1385141`.
+- **Tongariro Northern Circuit** — DOC track page, Wikipedia (circuit, national park), OSM `173345`.
+- **Overland Track** — Parks & Wildlife Service Tasmania, Wikipedia, OSM `1673569`.
+- **Roadmap (metadata + links only)** — Pacific Crest Trail, Appalachian Trail, Te Araroa, Haute Route, Kungsleden, Laugavegur, Lycian Way, GR 10, Haute Randonnée Pyrénéenne, Manaslu Circuit, Kumano Kodo · Kohechi, Shikoku 88 Temple Pilgrimage, Australian Alps Walking Track.
 
-## 6. Basemap & attribution
+Stopover coordinates were resolved once from OpenStreetMap features (huts, campsites, villages, lakes) and Nominatim, then checked by snapping them to the route (offset warnings above 1.5 km fail the build).
+
+## 7. Basemap & attribution
 
 - Vector tiles and glyphs: **OpenFreeMap** (`tiles.openfreemap.org`, OpenMapTiles schema) — © OpenStreetMap contributors, ODbL.
 - Hillshade and 3D terrain: **AWS Terrain Tiles** (Mapzen terrarium) — Mapzen / AWS, public domain dataset.
 - Style: custom "Trail Atlas Topo" (`src/lib/mapStyle.ts`).
 - Attribution is shown in the interface (world panel footer, map attribution line, and profile/method notes). Do not remove it when reusing the project.
 
-## 7. Known limitations
+## 8. Known limitations
 
 - DEM smoothing can under-estimate very steep, rocky terrain and misses summits between 100 m samples.
 - SRTM 90 m is coarser than EU-DEM 25 m; non-European routes carry larger elevation uncertainty.
+- Straight connectors bridge unmapped sections (Machame 1.4 km, Annapurna 9.8 km, Overland 185 m, Kumano 54 m) and are included in distance and elevation.
+- Some OSM relations contain side paths that the traversal covers out and back (Alta Via 2 ~8.9 km near Marmolada/Contrin; Annapurna ~13 km in the Kali Gandaki piece); this is reflected in the published distances.
+- Editorial stages are suggestions: some days are long and stopover names follow the mapped feature names.
 - Variants without complete OSM mapping are drawn only where geometry exists.
 - POIs are proximity-based (within the corridor) and not an official list of services; opening hours, capacity and operators are shown as tagged in OSM.
 - Official figures are not reproduced; cross-check with the linked federations and park authorities before planning.
