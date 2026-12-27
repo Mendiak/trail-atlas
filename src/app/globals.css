@@ -1,0 +1,416 @@
+@import "tailwindcss";
+
+/* ---------- Self-hosted fonts (Latin + Latin Extended) ---------- */
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-italic-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* =====================================================================
+   Trail Atlas design tokens — grayscale first.
+
+   Surfaces, type, borders and controls are pure neutral grays. Chromatic
+   colour is reserved for two jobs only:
+     1. Map data (route selection, POI categories)  → --map-*
+     2. Infographics (elevation profile, charts)    → --chart-* / --elev-*
+   Everything adapts through light-dark(); no component needs a `.dark`.
+   ===================================================================== */
+:root {
+  color-scheme: light dark;
+
+  /* --- Neutral scale (light / dark) --- */
+  --ui-paper: light-dark(#f4f4f2, #0e0e0e); /* app + map surround */
+  --ui-card: light-dark(#fbfbfa, #161616); /* panels, sheets */
+  --ui-elevated: light-dark(#ffffff, #1f1f1f); /* inputs, hovered cards */
+  --ui-ink: light-dark(#141414, #f2f2f2);
+  --ui-muted: light-dark(#525252, #b4b4b4);
+  --ui-faint: light-dark(#6b6b6b, #909090); /* 5:1+ on both surfaces */
+  --ui-line: light-dark(#dcdcdc, #2b2b2b); /* decorative separators */
+  --ui-line-strong: light-dark(#8c8c8c, #6d6d6d); /* control borders, 3:1+ */
+  --ui-wash: light-dark(rgba(20, 20, 20, 0.045), rgba(255, 255, 255, 0.06));
+  --ui-selected: light-dark(rgba(20, 20, 20, 0.085), rgba(255, 255, 255, 0.11));
+  --ui-chip: light-dark(#e8e8e6, #242424);
+  --ui-on-ink: light-dark(#fbfbfa, #141414);
+  --ui-trail: var(--ui-ink); /* links, primary actions, toggles */
+  --ui-focus: var(--ui-ink);
+  --ui-backdrop: light-dark(rgba(20, 20, 20, 0.22), rgba(0, 0, 0, 0.55));
+
+  /* --- Data accent: selection / state only (never decoration) --- */
+  --ui-accent: light-dark(#b0482c, #e8835f);
+  --ui-accent-soft: light-dark(rgba(176, 72, 44, 0.13), rgba(232, 131, 95, 0.18));
+
+  /* --- Map data palette (mirrored in src/lib/mapStyle.ts) --- */
+  --map-route: light-dark(#1c1c1c, #f2f2f2);
+  --map-casing: light-dark(#fbfbf9, #161616);
+  --map-variant: light-dark(#8a6a3b, #c9aa7c);
+  --map-selected: light-dark(#b0482c, #e8835f);
+  --map-protected: light-dark(#a3b394, #6c8060);
+  --map-protected-line: light-dark(#7f946f, #8aa17c);
+  --map-river: light-dark(#8fb0bd, #5f8ea0);
+  --map-lake: light-dark(#7fa8ba, #79a7bd);
+  --map-village: light-dark(#7a7468, #b8b0a2);
+  --map-refuge: light-dark(#b4543a, #e07a5f);
+  --map-accommodation: light-dark(#c08a52, #d6a46c);
+  --map-peak: light-dark(#55524c, #c9c6bf);
+  --map-pass: light-dark(#96794f, #c2a274);
+  --map-water: light-dark(#3f7f99, #6fb1cc);
+  --map-transport: light-dark(#5f6482, #9aa0c2);
+
+  /* --- Infographic palette: grayscale + one accent --- */
+  --chart-line: var(--ui-ink);
+  --chart-area-top: light-dark(rgba(20, 20, 20, 0.16), rgba(242, 242, 242, 0.18));
+  --chart-area-bottom: light-dark(rgba(20, 20, 20, 0.015), rgba(242, 242, 242, 0.02));
+  --chart-grid: light-dark(#dedede, #2f2f2f);
+  --chart-axis: light-dark(#6b6b6b, #9a9a9a);
+  --chart-tick: light-dark(#b5b5b5, #4a4a4a);
+  --chart-stage: light-dark(#999999, #767676);
+  --chart-mark: light-dark(#4a4a4a, #c9c9c9);
+  --chart-hover: var(--ui-accent);
+  --chart-point: var(--ui-card);
+  --elev-1: light-dark(#d9d9d9, #3a3a3a);
+  --elev-2: light-dark(#c2c2c2, #525252);
+  --elev-3: light-dark(#a6a6a6, #6e6e6e);
+  --elev-4: light-dark(#888888, #8c8c8c);
+  --elev-5: light-dark(#6a6a6a, #aeaeae);
+  --elev-6: light-dark(#4a4a4a, #d0d0d0);
+  --elev-7: light-dark(#2a2a2a, #ececec);
+
+  /* --- Type, space, shape --- */
+  --font-display: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ui-radius: 6px;
+  --ui-radius-card: 8px;
+  --ui-transition: 150ms ease-out;
+
+  --ta-panel-bottom: 214px;
+  --ta-right-inset: 12px;
+
+  accent-color: var(--ui-ink);
+}
+
+/* Manual override: the inline script in <head> edits <meta name="color-scheme">.
+   Map that back onto the CSS property so light-dark() follows the override. */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-display);
+
+  --color-paper: var(--ui-paper);
+  --color-card: var(--ui-card);
+  --color-elevated: var(--ui-elevated);
+  --color-ink: var(--ui-ink);
+  --color-muted: var(--ui-muted);
+  --color-faint: var(--ui-faint);
+  --color-line: var(--ui-line);
+  --color-line-strong: var(--ui-line-strong);
+  --color-wash: var(--ui-wash);
+  --color-selected: var(--ui-selected);
+  --color-chip: var(--ui-chip);
+  --color-trail: var(--ui-trail);
+  --color-on-ink: var(--ui-on-ink);
+  --color-accent: var(--ui-accent);
+  --color-accent-soft: var(--ui-accent-soft);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+::selection {
+  background: light-dark(rgba(20, 20, 20, 0.16), rgba(255, 255, 255, 0.24));
+}
+
+/* ---------- MapLibre surface ---------- */
+.ta-map {
+  position: absolute !important;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.maplibregl-map {
+  font-family: var(--font-body);
+  background: var(--ui-paper);
+}
+.maplibregl-canvas {
+  outline: none;
+}
+.maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-logo {
+  display: none !important;
+}
+
+/* ---------- Reusable UI primitives ---------- */
+.ta-eyebrow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ui-faint);
+  line-height: 1.4;
+}
+
+.ta-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: var(--ui-radius);
+  border: 1px solid var(--ui-line);
+  background: transparent;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+
+.ta-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--ui-trail);
+  border-radius: var(--ui-radius);
+  background: var(--ui-trail);
+  color: var(--ui-on-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  transition: opacity var(--ui-transition);
+  cursor: pointer;
+}
+.ta-btn-primary:hover {
+  opacity: 0.86;
+}
+
+.ta-btn-primary:focus-visible,
+.ta-btn-ghost:focus-visible,
+.ta-btn-soft:focus-visible,
+.ta-btn-square:focus-visible,
+.ta-btn-ghost:focus-visible,
+.ta-icon-btn:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.ta-btn-ghost,
+.ta-btn-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--ui-radius);
+  border: 1px solid var(--ui-line-strong);
+  background: transparent;
+  color: var(--ui-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color var(--ui-transition), border-color var(--ui-transition);
+  cursor: pointer;
+}
+.ta-btn-ghost:hover,
+.ta-btn-soft:hover:not(:disabled) {
+  background: var(--ui-wash);
+  border-color: var(--ui-ink);
+}
+
+.ta-btn-square {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ui-radius);
+  border: 1px solid var(--ui-line-strong);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  transition: background-color var(--ui-transition), border-color var(--ui-transition), color var(--ui-transition);
+  cursor: pointer;
+}
+.ta-btn-square:hover {
+  background: var(--ui-elevated);
+  border-color: var(--ui-ink);
+}
+
+.ta-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--ui-radius);
+  color: var(--ui-muted);
+  transition: background-color var(--ui-transition), color var(--ui-transition);
+  cursor: pointer;
+}
+.ta-icon-btn:hover {
+  background: var(--ui-wash);
+  color: var(--ui-ink);
+}
+
+:where(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.ta-profile-wrap {
+  --tw-ring-color: transparent;
+}
+.ta-profile-card {
+  pointer-events: auto;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-card);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-card);
+  overflow: hidden;
+}
+@media (max-width: 639px) {
+  .ta-profile-card {
+    border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
+    border-bottom: none;
+  }
+}
+
+/* ---------- Theme toggle icons (work without JS) ---------- */
+.ta-theme-moon {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .ta-theme-sun {
+    display: none;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .ta-theme-moon {
+    display: block;
+  }
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .ta-theme-sun {
+  display: none;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .ta-theme-moon {
+  display: block;
+}
+:root:has(> head > meta[name="color-scheme"][content="light"]) .ta-theme-moon {
+  display: none;
+}
+
+/* ---------- Scrollbars ---------- */
+.ta-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-line-strong) transparent;
+}
+.ta-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.ta-scroll::-webkit-scrollbar-thumb {
+  background: var(--ui-line-strong);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.ta-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- Loading bar ---------- */
+@keyframes ta-load {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(230%);
+  }
+}
+.ta-load-bar {
+  animation: ta-load 1.4s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ta-load-bar {
+    animation-duration: 3s;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

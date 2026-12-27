@@ -1,0 +1,43 @@
+{
+  "name": "trail-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/copy-maplibre-worker.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "data:gr11:osm": "node scripts/fetch-osm.mjs all",
+    "data:gr11:track": "node scripts/build-track.mjs",
+    "data:gr11:elevation": "node scripts/fetch-elevation.mjs 100",
+    "data:gr11:build": "node scripts/build-data.mjs",
+    "data:routes:osm": "node scripts/fetch-extra-osm.mjs",
+    "data:routes:elevation": "node scripts/build-extra-routes.mjs",
+    "data:catalog": "node scripts/build-catalog.mjs",
+    "data:build": "npm run data:gr11:track && npm run data:gr11:elevation && npm run data:gr11:build && npm run data:routes:elevation && npm run data:catalog"
+  },
+  "dependencies": {
+    "d3-array": "^3.2.5",
+    "d3-scale": "^4.0.3",
+    "d3-shape": "^3.2.1",
+    "maplibre-gl": "^6.23.1",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/d3-array": "^3.2.2",
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.2.0",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}
