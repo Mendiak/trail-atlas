@@ -31,8 +31,13 @@ Trail Atlas is a static, open-data atlas. Every documented trail gets an interac
 | **Kepler Track** | Oceania · New Zealand | 61.9 km | 1,650 m | 1,394 m | 4 |
 | **Tongariro Northern Circuit** | Oceania · New Zealand | 44.4 km | 1,240 m | 1,836 m | 4 |
 | **Overland Track · Cradle Mountain** | Oceania · Australia | 77.9 km | 1,480 m | 1,266 m | 7 |
+| **Laugavegur** | Europe · Iceland | 53.4 km | 1,100 m | 1,042 m | 4 |
+| **Kungsleden · King's Trail** | Europe · Sweden | 474.8 km | 9,150 m | 1,128 m | 27 |
+| **Manaslu Circuit · Larkya La** | Asia · Nepal | 147.4 km | 6,990 m | 5,142 m | 11 |
+| **Australian Alps Walking Track** | Oceania · Australia | 694.2 km | 22,980 m | 2,159 m | 36 |
+| **Kumano Kodo · Kohechi** | Asia · Japan | 66.5 km | 3,070 m | 1,236 m | 4 |
 
-*Distances, ascent, elevation profiles and stage breakdowns are calculated estimates, not official figures. Thirteen more iconic routes are listed on the atlas roadmap.*
+*Distances, ascent, elevation profiles and stage breakdowns are calculated estimates, not official figures. Eight more iconic routes are listed on the atlas roadmap.*
 
 ## What's inside
 
@@ -40,9 +45,9 @@ Trail Atlas is a static, open-data atlas. Every documented trail gets an interac
 - **World Explorer** - every route pinned on one map, with search and filters by continent, country, type and distance.
 - **Route Explorer** - a custom minimalist topographic style: hillshade, muted landcover, subtle labels, 3D terrain.
 - **Elevation profile** - built with D3 and synchronized with the map: hover to follow the trail, select a stage to zoom in.
-- **Stages and statistics** — every route is split into day stages (37 for the GR 11, 3–16 for the rest) with distance, estimated time, ascent/descent and difficulty (all calculated); elevation distribution, regional split, highest and lowest points.
-- **Layers** — main trail, variants, stages, refuges, villages, peaks, passes, lakes, rivers, water sources, transport and protected areas, with points of interest compiled for all 17 routes.
-- **Three continents beyond Europe** — Nepal (Everest Base Camp, Annapurna Circuit), Japan (Kumano Kodo Nakahechi) and Oceania (Milford, Routeburn, Kepler, Tongariro and the Overland Track), alongside the European, African and American routes.
+- **Stages and statistics** — every route is split into day stages (37 for the GR 11, 36 for the Australian Alps Walking Track, 27 for the Kungsleden, 3–16 for the rest) with distance, estimated time, ascent/descent and difficulty (all calculated); elevation distribution, regional split, highest and lowest points.
+- **Layers** — main trail, variants, stages, refuges, villages, peaks, passes, lakes, rivers, water sources, transport and protected areas, with points of interest compiled for all 22 routes.
+- **A world tour** — Europe (Pyrenees, Alps, Corsica, Dolomites, Iceland, Swedish Lapland), Africa (Kilimanjaro), Asia (Nepal, Japan), Oceania (New Zealand, Tasmania, Australian Alps) and the Americas (Yosemite, Inca Trail, Patagonia).
 - **Light and dark** - a neutral grayscale system where color is reserved for map data and infographics.
 - **Open data** - sources, licences and methods are documented in the interface and in [docs/data.md](docs/data.md).
 

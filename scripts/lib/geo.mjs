@@ -293,9 +293,20 @@ export function assembleRelation(
 
   // ---- explicit chain of components, in the order given in the config ----
   // `chain` is [{ index, reverse }] where index refers to the component list
-  // sorted by length (as returned by `debugComponents: true`).
+  // sorted by length (as returned by `debugComponents: true`). An entry may
+  // instead be { wayRef, reverse } to splice one specific member way (whatever
+  // its role) between the components, e.g. a connector mapped as "alternative".
   if (Array.isArray(chain)) {
-    const pieces = chain.map(({ index, reverse }) => {
+    const pieces = chain.map(({ index, reverse, wayRef }) => {
+      if (wayRef != null) {
+        const m = (rel.members || []).find(
+          (x) => x.type === "way" && x.ref === wayRef && Array.isArray(x.geometry) && x.geometry.length > 1,
+        );
+        if (!m) throw new Error(`way ${wayRef} not found in relation ${rel.id}`);
+        const pts = m.geometry.map((p) => [p.lon, p.lat]);
+        if (reverse) pts.reverse();
+        return { coords: pts, len: lineLength(pts) };
+      }
       const c = comps[index];
       if (!c) throw new Error(`component index ${index} out of range (${comps.length} components)`);
       const built = buildComponent(c.idxs, { orient: false, pruneSpurs: false, pairOddNodes: true });

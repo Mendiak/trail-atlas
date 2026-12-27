@@ -99,7 +99,7 @@ export default function WorldOverlay({
           </h2>
           <p className="mt-4 max-w-[42ch] text-[14px] leading-[1.65] text-muted">
             Maps, elevation profiles, statistics and source links for the world&apos;s great mountain routes - from
-            the Pyrenees and the Alps to Anatolia and the Andes.
+            the Pyrenees and the Alps to the Himalaya, Iceland, Lapland and the Australian Alps.
           </p>
 
           {/* Search */}

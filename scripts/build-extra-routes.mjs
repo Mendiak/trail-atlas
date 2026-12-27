@@ -82,6 +82,13 @@ function loadRelation(file) {
   return raw.elements.find((e) => e.type === "relation") || null;
 }
 
+function loadWay(file) {
+  const f = path.join(extraDir, `${file}.json`);
+  if (!fs.existsSync(f)) return null;
+  const raw = JSON.parse(fs.readFileSync(f, "utf8"));
+  return raw.elements.find((e) => e.type === "way") || null;
+}
+
 /** Assemble the main line of a route from one relation, its components or several relations. */
 function assembleMain(cfg) {
   const parts = cfg.mainParts || [{ file: cfg.mainFile, reverse: cfg.reverse === true }];
@@ -90,17 +97,34 @@ function assembleMain(cfg) {
   const rels = [];
   let droppedLengthM = 0, duplicatedEdges = 0, memberCount = 0;
   for (const part of parts) {
-    const rel = loadRelation(part.file);
-    if (!rel) {
-      if (cfg.mainParts) throw new Error(`missing relation file ${part.file}.json`);
-      return null;
+    let rel, a;
+    if (part.way) {
+      // A single member way fetched on its own (appended as an extra trail leg).
+      const w = loadWay(part.file);
+      if (!w) {
+        if (cfg.mainParts) throw new Error(`missing way file ${part.file}.json`);
+        return null;
+      }
+      rel = { id: w.id, tags: w.tags, way: true };
+      a = { coords: w.geometry.map((p) => [p.lon, p.lat]), droppedLengthM: 0, duplicatedEdges: 0, memberCount: 1 };
+    } else {
+      rel = loadRelation(part.file);
+      if (!rel) {
+        if (cfg.mainParts) throw new Error(`missing relation file ${part.file}.json`);
+        return null;
+      }
+      a = assembleRelation(rel, {
+        joinComponents: cfg.joinComponents === true,
+        chain: part.chain || cfg.mainChain || null,
+      });
     }
     rels.push(rel);
-    const a = assembleRelation(rel, {
-      joinComponents: cfg.joinComponents === true,
-      chain: part.chain || cfg.mainChain || null,
-    });
     if (part.reverse) a.coords.reverse();
+    if (Array.isArray(a.gaps)) {
+      for (const g of a.gaps) {
+        gaps.push(part.reverse ? { fromCoord: g.toCoord, toCoord: g.fromCoord, distanceM: g.distanceM } : g);
+      }
+    }
     if (coords.length && a.coords.length) {
       const tail = coords[coords.length - 1], head = a.coords[0];
       const d = haversine(tail, head);
@@ -225,11 +249,11 @@ function buildStages(cfg, ctx) {
     const r = regions.find((x) => num <= x.to);
     return r || { region: cfg.countries[0], label: cfg.countries.join(" · ") };
   };
-  const relLabel = rels.map((r) => r.id).join(", ");
+  const relLabel = rels.map((r) => (r.way ? `way ${r.id}` : `relation ${r.id}`)).join(", ");
   const stageSource =
     plan.source === "osm-relations"
-      ? `OpenStreetMap (ODbL) - stage relations within superroute ${relLabel}`
-      : `OpenStreetMap (ODbL) - relation ${relLabel}`;
+      ? `OpenStreetMap (ODbL) - stage relations ${rels.map((r) => r.id).join(", ")}`
+      : `OpenStreetMap (ODbL) - ${relLabel}`;
 
   const stages = [];
   for (let k = 0; k < nStages; k++) {
@@ -740,8 +764,8 @@ async function buildRoute(slug) {
     valueNote: `Distance is calculated from OpenStreetMap route geometry. Elevation gain, loss and extrema are calculated from ${ds.short} sampled every 100 m and smoothed over 500 m; they are estimates, not official figures.`,
     sources: [
       {
-        name: `OpenStreetMap - ${rel.tags?.name || cfg.name} (relation${rels.length > 1 ? "s" : ""} ${rels.map((r) => r.id).join(", ")})`,
-        url: `https://www.openstreetmap.org/relation/${rel.id}`,
+        name: `OpenStreetMap - ${rel.tags?.name || cfg.name} (${rels.map((r) => (r.way ? `way ${r.id}` : `relation ${r.id}`)).join(", ")})`,
+        url: `https://www.openstreetmap.org/${rel.way ? "way" : "relation"}/${rel.id}`,
         license: "ODbL 1.0",
         accessed: new Date().toISOString().slice(0, 10),
       },
