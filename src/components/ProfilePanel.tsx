@@ -289,7 +289,7 @@ export default function ProfilePanel({
           aria-label={
             stage
               ? `Elevation profile of stage ${stage.number}, ${stage.from} to ${stage.to}. Use arrow keys to inspect.`
-              : "Elevation profile of the complete GR 11. Use arrow keys to inspect."
+              : "Elevation profile of the complete route. Use arrow keys to inspect."
           }
           onPointerMove={(e) => handleMove(e.clientX, e.currentTarget.getBoundingClientRect())}
           onPointerLeave={handleLeave}

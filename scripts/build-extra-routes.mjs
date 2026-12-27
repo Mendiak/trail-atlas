@@ -1,24 +1,35 @@
-// Build route.json + profile.json for every additional OSM route configured
-// in scripts/routes.config.mjs (everything except the flagship GR 11, which
-// has its own richer pipeline in build-data.mjs).
+// Build route.json + profile.json + pois.geojson for every additional OSM
+// route configured in scripts/routes.config.mjs (everything except the
+// flagship GR 11, which has its own richer pipeline in build-data.mjs).
+//
+// Stages: every route is split into day sections. The stopovers come from
+// `stagesPlan.stops` in the config (an editorial list of recognised stage
+// towns, refuges or huts); each stopover is snapped, in order, to the nearest
+// point of the assembled route, and every distance, ascent, time and stage
+// geometry is then calculated from the route geometry + elevation profile.
+//
 // Usage: node scripts/build-extra-routes.mjs [slug ...]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { assembleRelation, bbox, round, resample, simplify } from "./lib/geo.mjs";
 import {
-  DATASET_LABELS, ROUTE_ORDER, ROUTES, cleanVariantName,
-} from "./routes.config.mjs";
+  assembleRelation, bbox, haversine, lineLength, round, resample, simplify, sliceByDistance,
+} from "./lib/geo.mjs";
+import { DATASET_LABELS, ROUTE_ORDER, ROUTES, cleanVariantName } from "./routes.config.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rawDir = path.join(root, "data", "raw");
 const extraDir = path.join(rawDir, "extra");
+const poisDir = path.join(rawDir, "pois");
 const interDir = path.join(root, "data", "intermediate");
 const publicDir = path.join(root, "public", "data", "routes");
 fs.mkdirSync(interDir, { recursive: true });
 
 const SPACING = 100;
+const SNAP_LIMIT_M = 20;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const DIFFICULTY_LABEL = { 1: "Easy", 2: "Moderate", 3: "Demanding", 4: "Very demanding", 5: "Severe" };
 
 const wanted = process.argv.slice(2);
 const slugs = ROUTE_ORDER.filter((s) => s !== "gr11" && (wanted.length === 0 || wanted.includes(s)));
@@ -48,6 +59,67 @@ function gainLoss(arr) {
   return { gain, loss };
 }
 
+function estimateMinutes(distM, ascentM) {
+  // Naismith's rule: 4 km/h + 1 h per 600 m of ascent.
+  return Math.round((distM / 1000 / 4) * 60 + (ascentM / 600) * 60);
+}
+
+function difficultyLevel(distM, ascentM) {
+  const hours = estimateMinutes(distM, ascentM) / 60;
+  if (hours < 3.5) return 1;
+  if (hours < 5.5) return 2;
+  if (hours < 7.5) return 3;
+  if (hours < 9.5) return 4;
+  return 5;
+}
+
+// ---------------------------------------------------------------- geometry
+
+function loadRelation(file) {
+  const f = path.join(extraDir, `${file}.json`);
+  if (!fs.existsSync(f)) return null;
+  const raw = JSON.parse(fs.readFileSync(f, "utf8"));
+  return raw.elements.find((e) => e.type === "relation") || null;
+}
+
+/** Assemble the main line of a route from one relation, its components or several relations. */
+function assembleMain(cfg) {
+  const parts = cfg.mainParts || [{ file: cfg.mainFile, reverse: cfg.reverse === true }];
+  const coords = [];
+  const gaps = [];
+  const rels = [];
+  let droppedLengthM = 0, duplicatedEdges = 0, memberCount = 0;
+  for (const part of parts) {
+    const rel = loadRelation(part.file);
+    if (!rel) {
+      if (cfg.mainParts) throw new Error(`missing relation file ${part.file}.json`);
+      return null;
+    }
+    rels.push(rel);
+    const a = assembleRelation(rel, {
+      joinComponents: cfg.joinComponents === true,
+      chain: part.chain || cfg.mainChain || null,
+    });
+    if (part.reverse) a.coords.reverse();
+    if (coords.length && a.coords.length) {
+      const tail = coords[coords.length - 1], head = a.coords[0];
+      const d = haversine(tail, head);
+      if (d > SNAP_LIMIT_M) gaps.push({ fromCoord: tail, toCoord: head, distanceM: d });
+    }
+    for (const c of a.coords) {
+      const last = coords[coords.length - 1];
+      if (last && last[0] === c[0] && last[1] === c[1]) continue;
+      coords.push(c);
+    }
+    droppedLengthM += a.droppedLengthM || 0;
+    duplicatedEdges += a.duplicatedEdges || 0;
+    memberCount += a.memberCount || 0;
+  }
+  return { coords, gaps, droppedLengthM, duplicatedEdges, memberCount, rels };
+}
+
+// ---------------------------------------------------------------- elevation
+
 async function fetchElevations(slug, dataset, samples) {
   const cacheFile = path.join(rawDir, `extra-elev-${slug}-${dataset}-${SPACING}m.json`);
   const cacheKey = `${slug}:${dataset}:${SPACING}:${samples.length}:${samples[0].lon.toFixed(3)},${samples[0].lat.toFixed(3)}`;
@@ -67,7 +139,7 @@ async function fetchElevations(slug, dataset, samples) {
     for (let attempt = 0; attempt < 8 && !ok; attempt++) {
       try {
         const res = await fetch(url, {
-          headers: { "User-Agent": "TrailAtlas/0.2 (multi-route build script)" },
+          headers: { "User-Agent": "TrailAtlas/0.3 (multi-route build script)" },
           signal: AbortSignal.timeout(60000),
         });
         if (res.ok) {
@@ -98,26 +170,421 @@ async function fetchElevations(slug, dataset, samples) {
   return cache.elevations;
 }
 
+// ------------------------------------------------------------------- stages
+
+/**
+ * Split the route into stages at the configured stopovers.
+ * Stops are snapped in order to the route samples (so loops resolve to the
+ * occurrence that follows the previous stop); the first and last boundary are
+ * always the route start and end.
+ */
+function buildStages(cfg, ctx) {
+  const plan = cfg.stagesPlan;
+  if (!plan || !Array.isArray(plan.stops) || plan.stops.length < 2) return null;
+  const { slug, samples, eleDisplay, eleSmooth5, coords, rels } = ctx;
+  const n = samples.length;
+  const stops = plan.stops;
+  const total = samples[n - 1].dist;
+
+  const boundary = [0];
+  let prev = 0;
+  for (let k = 1; k < stops.length - 1; k++) {
+    const [lon, lat] = stops[k].at;
+    let best = Infinity, bi = prev;
+    for (let i = prev; i < n; i++) {
+      const dx = (samples[i].lon - lon) * Math.cos((lat * Math.PI) / 180) * 111320;
+      const dy = (samples[i].lat - lat) * 110540;
+      const d = dx * dx + dy * dy;
+      if (d < best) { best = d; bi = i; }
+    }
+    const offM = Math.sqrt(best);
+    if (offM > 1500) console.warn(`  ! ${slug}: stop "${stops[k].name}" is ${(offM / 1000).toFixed(2)} km from the route`);
+    if (bi <= boundary[boundary.length - 1]) bi = Math.min(n - 2, boundary[boundary.length - 1] + 1);
+    boundary.push(bi);
+    prev = bi;
+  }
+  boundary.push(n - 1);
+
+  // sanity: first / last stop should match the route ends
+  const firstStop = stops[0], lastStop = stops[stops.length - 1];
+  if (Array.isArray(firstStop.at)) {
+    const d = haversine(firstStop.at, [samples[0].lon, samples[0].lat]);
+    if (d > 2000) console.warn(`  ! ${slug}: first stop "${firstStop.name}" is ${(d / 1000).toFixed(2)} km from the route start`);
+  }
+  if (Array.isArray(lastStop.at)) {
+    const d = haversine(lastStop.at, [samples[n - 1].lon, samples[n - 1].lat]);
+    if (d > 2000) console.warn(`  ! ${slug}: last stop "${lastStop.name}" is ${(d / 1000).toFixed(2)} km from the route end`);
+  }
+
+  const nStages = stops.length - 1;
+  const sampleStage = new Array(n).fill(nStages);
+  for (let k = 0; k < nStages; k++) for (let i = boundary[k]; i < boundary[k + 1]; i++) sampleStage[i] = k + 1;
+
+  const regions = plan.regions || [];
+  const regionFor = (num) => {
+    const r = regions.find((x) => num <= x.to);
+    return r || { region: cfg.countries[0], label: cfg.countries.join(" · ") };
+  };
+  const relLabel = rels.map((r) => r.id).join(", ");
+  const stageSource =
+    plan.source === "osm-relations"
+      ? `OpenStreetMap (ODbL) — stage relations within superroute ${relLabel}`
+      : `OpenStreetMap (ODbL) — relation ${relLabel}`;
+
+  const stages = [];
+  for (let k = 0; k < nStages; k++) {
+    const i0 = boundary[k], i1 = boundary[k + 1];
+    const s0 = samples[i0], s1 = samples[i1];
+    const eleK = eleDisplay.slice(i0, i1 + 1);
+    const gl = gainLoss(eleSmooth5.slice(i0, i1 + 1));
+    const distM = Math.round(s1.dist - s0.dist);
+    const ascentM = Math.round(gl.gain / 10) * 10;
+    const descentM = Math.round(gl.loss / 10) * 10;
+    const minutes = estimateMinutes(distM, ascentM);
+    const lvl = difficultyLevel(distM, ascentM);
+    const stageCoords = sliceByDistance(coords, s0.dist, s1.dist);
+    const region = regionFor(k + 1);
+    if (distM < 800) console.warn(`  ! ${slug}: stage ${k + 1} is only ${distM} m long`);
+    stages.push({
+      id: `${slug}-stage-${String(k + 1).padStart(2, "0")}`,
+      routeId: slug,
+      number: k + 1,
+      officialCode: stops[k + 1]?.code || "",
+      name: `${stops[k].name} → ${stops[k + 1].name}`,
+      from: stops[k].name,
+      to: stops[k + 1].name,
+      region: region.region,
+      regionLabel: region.label,
+      start: [round(s0.lon, 5), round(s0.lat, 5)],
+      end: [round(s1.lon, 5), round(s1.lat, 5)],
+      distanceM: distM,
+      ascentM,
+      descentM,
+      minElevationM: Math.round(Math.min(...eleK)),
+      maxElevationM: Math.round(Math.max(...eleK)),
+      avgElevationM: Math.round(eleK.reduce((a, v) => a + v, 0) / eleK.length),
+      startElevationM: Math.round(eleDisplay[i0]),
+      endElevationM: Math.round(eleDisplay[i1]),
+      estimatedMinutes: minutes,
+      difficulty: { level: lvl, label: DIFFICULTY_LABEL[lvl], basis: "calculated: Naismith's rule from distance & ascent" },
+      startDistM: Math.round(s0.dist),
+      endDistM: Math.round(s1.dist),
+      bbox: bbox(stageCoords),
+      coords: simplify(stageCoords, 8).map(([lon, lat]) => [round(lon, 5), round(lat, 5)]),
+      sources: [
+        stageSource,
+        plan.source === "osm-relations"
+          ? "Stage boundaries from the mapped stage relations; distances and elevation calculated from the assembled route profile"
+          : "Stopovers are an editorial selection of recognised stage towns, refuges or huts, snapped to the nearest point of the mapped route; distances and elevation calculated from the route profile",
+      ],
+      dataQuality: { calculated: true, droppedLengthM: 0, duplicatedEdges: 0 },
+    });
+  }
+
+  const stageBounds = stages.map((s) => ({ stage: s.number, startM: s.startDistM, endM: s.endDistM }));
+  // Landmark per boundary stopover (start of each stage + final arrival).
+  const stopLandmarks = stops.map((st, k) => {
+    const idx = boundary[k];
+    return {
+      name: st.shortName || st.name,
+      category: "stop",
+      distM: Math.round(samples[idx].dist),
+      elevationM: Math.round(eleDisplay[idx]),
+      stage: sampleStage[idx],
+      lon: round(samples[idx].lon, 5),
+      lat: round(samples[idx].lat, 5),
+      offsetM: 0,
+    };
+  });
+  console.log(`  stages: ${stages.length} · ${stages.map((s) => `${(s.distanceM / 1000).toFixed(1)}km/+${s.ascentM}`).join(" ")}`);
+  return { stages, sampleStage, stageBounds, stopLandmarks, total };
+}
+
+// --------------------------------------------------------------------- POIs
+
+function parseEle(v) {
+  if (v == null) return null;
+  const n = parseFloat(String(v).replace(",", "."));
+  return Number.isFinite(n) ? Math.round(n) : null;
+}
+
+function featureCenter(el) {
+  if (el.type === "node") return [el.lon, el.lat];
+  if (el.center) return [el.center.lon, el.center.lat];
+  if (el.lon != null) return [el.lon, el.lat];
+  if (Array.isArray(el.geometry) && el.geometry.length) {
+    const g = el.geometry;
+    return [g.reduce((a, p) => a + p.lon, 0) / g.length, g.reduce((a, p) => a + p.lat, 0) / g.length];
+  }
+  return null;
+}
+
+function assembleProtected(el) {
+  if (el.type === "way" && Array.isArray(el.geometry) && el.geometry.length > 2) {
+    return [[el.geometry.map((p) => [round(p.lon, 5), round(p.lat, 5)])]];
+  }
+  if (el.type !== "relation" || !Array.isArray(el.members)) return null;
+  const segs = el.members
+    .filter((m) => m.type === "way" && Array.isArray(m.geometry) && m.geometry.length > 1)
+    .map((m) => m.geometry.map((p) => [p.lon, p.lat]));
+  const rings = [];
+  const used = new Set();
+  const key = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`;
+  for (let i = 0; i < segs.length; i++) {
+    if (used.has(i)) continue;
+    used.add(i);
+    let ring = segs[i].slice();
+    let progress = true;
+    while (progress) {
+      progress = false;
+      if (key(ring[0]) === key(ring[ring.length - 1]) && ring.length > 3) break;
+      for (let j = 0; j < segs.length; j++) {
+        if (used.has(j)) continue;
+        const s = segs[j];
+        const end = key(ring[ring.length - 1]);
+        if (key(s[0]) === end) { ring = ring.concat(s.slice(1)); used.add(j); progress = true; }
+        else if (key(s[s.length - 1]) === end) { ring = ring.concat(s.slice(0, -1).reverse()); used.add(j); progress = true; }
+      }
+    }
+    if (ring.length > 3) rings.push(ring);
+  }
+  return rings.length ? [rings] : null;
+}
+
+function pointInRing(lon, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if ((yi > lat) !== (yj > lat) && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Turn the raw Overpass extracts in data/raw/pois/<slug>/ into the POI
+ * GeoJSON consumed by the map. Points are attached to the nearest route
+ * sample (distance along the route, offset, stage).
+ */
+function buildPois(slug, { samples, sampleStage, hasStages }) {
+  const dir = path.join(poisDir, slug);
+  const empty = { type: "FeatureCollection", features: [] };
+  if (!fs.existsSync(dir)) return { pois: empty, poiCounts: {}, passLandmarks: [] };
+  const read = (name) => {
+    const f = path.join(dir, `${name}.json`);
+    if (!fs.existsSync(f)) return [];
+    try {
+      return JSON.parse(fs.readFileSync(f, "utf8")).elements || [];
+    } catch {
+      return [];
+    }
+  };
+  const tag = (el, ...keys) => {
+    for (const k of keys) if (el.tags && el.tags[k]) return el.tags[k];
+    return null;
+  };
+
+  const cosLat = Math.cos((samples[0].lat * Math.PI) / 180) * 111320;
+  function nearestSample(lon, lat) {
+    let best = Infinity, bi = 0;
+    const kx = Math.cos((lat * Math.PI) / 180) * 111320;
+    for (let i = 0; i < samples.length; i++) {
+      const dx = (samples[i].lon - lon) * kx;
+      const dy = (samples[i].lat - lat) * 110540;
+      const d = dx * dx + dy * dy;
+      if (d < best) { best = d; bi = i; }
+    }
+    return {
+      index: bi,
+      distanceM: Math.sqrt(best),
+      distM: samples[bi].dist,
+      stage: hasStages ? sampleStage[bi] : 0,
+    };
+  }
+
+  const features = [];
+  const counts = {};
+  const passLandmarks = [];
+  const seen = new Set();
+
+  function pushPoint(name, category, subcategory, el, extra = {}) {
+    const c = featureCenter(el);
+    if (!c || !name) return;
+    const id = `osm-${el.type}-${el.id}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    const ns = nearestSample(c[0], c[1]);
+    const ele = parseEle(el.tags?.ele) ?? extra.elevationM ?? null;
+    features.push({
+      type: "Feature",
+      id,
+      geometry: { type: "Point", coordinates: [round(c[0], 6), round(c[1], 6)] },
+      properties: {
+        id, name, category, subcategory: subcategory || null,
+        elevationM: ele,
+        routeId: slug,
+        stage: ns.stage,
+        distM: Math.round(ns.distM),
+        offsetM: Math.round(ns.distanceM),
+        description: extra.description || null,
+        osm: `${el.type}/${el.id}`,
+        ref: el.tags?.ref || null,
+        wikidata: el.tags?.wikidata || null,
+        wikipedia: el.tags?.wikipedia || null,
+        website: el.tags?.website || null,
+        ...extra.props,
+      },
+    });
+    counts[category] = (counts[category] || 0) + 1;
+    if (category === "pass" && ns.distanceM <= 1200) {
+      passLandmarks.push({
+        name,
+        category: "pass",
+        distM: Math.round(ns.distM),
+        elevationM: ele ?? null,
+        stage: ns.stage,
+        lon: round(c[0], 5),
+        lat: round(c[1], 5),
+        offsetM: Math.round(ns.distanceM),
+      });
+    }
+  }
+
+  // Peaks
+  for (const el of read("peaks")) {
+    if (el.type !== "node") continue;
+    pushPoint(tag(el, "name"), "peak", "summit", el);
+  }
+  // Passes
+  for (const el of read("passes")) {
+    if (el.type !== "node") continue;
+    const sub = el.tags?.mountain_pass === "yes" || el.tags?.natural === "saddle" ? "pass" : "saddle";
+    pushPoint(tag(el, "name"), "pass", sub, el);
+  }
+  // Refuges (alpine huts, wilderness huts, campsites)
+  for (const el of read("refuges")) {
+    pushPoint(tag(el, "name"), "refuge", el.tags?.tourism, el, {
+      props: { operator: tag(el, "operator"), capacity: tag(el, "capacity"), openingHours: tag(el, "opening_hours") },
+    });
+  }
+  // Accommodation
+  for (const el of read("accommodation")) {
+    pushPoint(tag(el, "name"), "accommodation", el.tags?.tourism, el);
+  }
+  // Villages
+  for (const el of read("villages")) {
+    pushPoint(tag(el, "name"), "village", el.tags?.place, el, { props: { population: tag(el, "population") } });
+  }
+  // Lakes
+  for (const el of read("lakes")) {
+    pushPoint(tag(el, "name"), "lake", el.tags?.water || "lake", el);
+  }
+  // Water sources
+  for (const el of read("water")) {
+    const type = el.tags?.natural === "spring" ? "spring" : el.tags?.amenity === "drinking_water" ? "drinking_water" : "water_tap";
+    const name = tag(el, "name") || (type === "spring" ? "Spring" : type === "drinking_water" ? "Drinking water" : "Water tap");
+    pushPoint(name, "water", type, el);
+  }
+  // Transport
+  for (const el of read("transport")) {
+    const sub = el.tags?.railway || el.tags?.aerialway || el.tags?.amenity || el.tags?.highway || "stop";
+    pushPoint(tag(el, "name"), "transport", sub, el);
+  }
+  // Rivers (lines)
+  for (const el of read("rivers")) {
+    if (!Array.isArray(el.geometry) || el.geometry.length < 2) continue;
+    const name = tag(el, "name");
+    if (!name) continue;
+    const id = `osm-way-${el.id}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const coords = el.geometry.map((p) => [round(p.lon, 5), round(p.lat, 5)]);
+    const mid = coords[Math.floor(coords.length / 2)];
+    const ns = nearestSample(mid[0], mid[1]);
+    features.push({
+      type: "Feature",
+      id,
+      geometry: { type: "LineString", coordinates: simplify(coords, 25) },
+      properties: {
+        id, name, category: "river", subcategory: tag(el, "intermittent") === "yes" ? "intermittent" : "river",
+        elevationM: null, routeId: slug, stage: ns.stage, distM: Math.round(ns.distM), offsetM: Math.round(ns.distanceM),
+        description: null, osm: `way/${el.id}`, ref: null, wikidata: null, wikipedia: null, website: null,
+      },
+    });
+    counts.river = (counts.river || 0) + 1;
+  }
+  // Protected areas (polygons kept only when they touch or contain the route)
+  for (const el of read("protected")) {
+    const name = tag(el, "name");
+    if (!name) continue;
+    const rings = assembleProtected(el);
+    if (!rings) continue;
+    const outer = rings.map((r) => r[0]);
+    // proximity filter: any sample inside a ring, or any ring vertex within 1.5 km of the route
+    let touches = false;
+    for (const ring of outer) {
+      for (let i = 0; i < samples.length && !touches; i += 8) {
+        if (pointInRing(samples[i].lon, samples[i].lat, ring)) touches = true;
+      }
+      if (!touches) {
+        const thin = simplify(ring, 60);
+        for (const v of thin) {
+          const ns = nearestSample(v[0], v[1]);
+          if (ns.distanceM <= 1500) { touches = true; break; }
+        }
+      }
+      if (touches) break;
+    }
+    if (!touches) continue;
+    const allCoords = outer.flat();
+    const c = featureCenter({ ...el, center: undefined, geometry: allCoords.map(([lon, lat]) => ({ lon, lat })) });
+    if (!c) continue;
+    const ns = nearestSample(c[0], c[1]);
+    const id = `osm-${el.type}-${el.id}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const cleanRings = outer.map((r) => simplify(r, 60).map(([lon, lat]) => [round(lon, 5), round(lat, 5)]));
+    const closed = cleanRings.map((r) => {
+      const k = (p) => `${p[0]},${p[1]}`;
+      return k(r[0]) === k(r[r.length - 1]) ? r : [...r, r[0]];
+    });
+    features.push({
+      type: "Feature",
+      id,
+      geometry: { type: "MultiPolygon", coordinates: closed.map((r) => [r]) },
+      properties: {
+        id, name, category: "protected",
+        subcategory: tag(el, "boundary", "leisure", "protection_title") || "protected_area",
+        protectionTitle: tag(el, "protection_title"),
+        elevationM: null, routeId: slug, stage: ns.stage, distM: Math.round(ns.distM), offsetM: Math.round(ns.distanceM),
+        description: null, osm: `${el.type}/${el.id}`, ref: null, wikidata: tag(el, "wikidata"), wikipedia: tag(el, "wikipedia"), website: null,
+      },
+    });
+    counts.protected = (counts.protected || 0) + 1;
+  }
+
+  return { pois: { type: "FeatureCollection", features }, poiCounts: counts, passLandmarks };
+}
+
+// ------------------------------------------------------------------- build
+
 async function buildRoute(slug) {
   const cfg = ROUTES[slug];
+  if (!cfg) {
+    console.log(`- ${slug}: not in routes.config.mjs — skipped`);
+    return false;
+  }
   const ds = DATASET_LABELS[cfg.dataset];
-  const mainFile = path.join(extraDir, `${cfg.mainFile}.json`);
-  if (!fs.existsSync(mainFile)) {
+  const assembled = assembleMain(cfg);
+  if (!assembled) {
     console.log(`- ${slug}: missing ${cfg.mainFile}.json — skipped`);
     return false;
   }
-  const raw = JSON.parse(fs.readFileSync(mainFile, "utf8"));
-  const rel = raw.elements.find((e) => e.type === "relation");
-  if (!rel) {
-    console.log(`- ${slug}: relation not found in ${cfg.mainFile}.json — skipped`);
-    return false;
-  }
-  const a = assembleRelation(rel, { joinComponents: cfg.joinComponents === true });
-  if (cfg.reverse) a.coords.reverse();
-  const coords = a.coords;
-  console.log(`Building ${slug}: ${rel.tags?.name || "?"}`);
+  const { coords, gaps, rels } = assembled;
+  const rel = rels[0];
+  console.log(`Building ${slug}: ${rel.tags?.name || cfg.name}`);
+  const lengthKm = lineLength(coords) / 1000;
   console.log(
-    `  geometry: ${(a.lengthM / 1000).toFixed(1)} km, ${a.memberCount} ways, dropped ${(a.droppedLengthM / 1000).toFixed(2)} km, duplicated edges ${a.duplicatedEdges}, gaps ${a.gaps.length} (${a.gaps.reduce((s, g) => s + g.distanceM, 0).toFixed(0)} m)`,
+    `  geometry: ${lengthKm.toFixed(1)} km, ${assembled.memberCount} ways, dropped ${(assembled.droppedLengthM / 1000).toFixed(2)} km, duplicated edges ${assembled.duplicatedEdges}, gaps ${gaps.length} (${gaps.reduce((s, g) => s + g.distanceM, 0).toFixed(0)} m)`,
   );
   console.log(
     `  from [${coords[0][1].toFixed(4)}, ${coords[0][0].toFixed(4)}] → to [${coords[coords.length - 1][1].toFixed(4)}, ${coords[coords.length - 1][0].toFixed(4)}]`,
@@ -149,10 +616,7 @@ async function buildRoute(slug) {
   // Variants
   const variants = [];
   for (const v of cfg.variants || []) {
-    const vf = path.join(extraDir, `${v.file}.json`);
-    if (!fs.existsSync(vf)) continue;
-    const vraw = JSON.parse(fs.readFileSync(vf, "utf8"));
-    const vrel = vraw.elements.find((x) => x.type === "relation");
+    const vrel = loadRelation(v.file);
     if (!vrel) continue;
     const va = assembleRelation(vrel);
     if (va.lengthM < 500) continue;
@@ -173,6 +637,44 @@ async function buildRoute(slug) {
       sources: [`OpenStreetMap (ODbL) — relation ${vrel.id}`],
     });
   }
+
+  // Stages
+  const stageCtx = { slug, samples, eleDisplay, eleSmooth5: eleS5, coords, rels };
+  const built = buildStages(cfg, stageCtx);
+  const stages = built ? built.stages : [];
+  const sampleStage = built ? built.sampleStage : new Array(samples.length).fill(0);
+  const hasStages = stages.length > 0;
+
+  // POIs + profile landmarks
+  const { pois, poiCounts, passLandmarks } = buildPois(slug, { samples, sampleStage, hasStages });
+  const landmarks = [];
+  {
+    const seenLm = new Set();
+    for (const lm of passLandmarks) {
+      if (lm.elevationM == null) lm.elevationM = Math.round(eleDisplay[Math.round(lm.distM / SPACING)] ?? 0);
+      const k = `${lm.name}@${lm.distM}`;
+      if (!seenLm.has(k)) { seenLm.add(k); landmarks.push(lm); }
+    }
+    landmarks.sort((a, b) => a.distM - b.distM);
+    // thin passes that lie within 1500 m of each other (keep the higher)
+    const thinned = [];
+    for (const lm of landmarks) {
+      const prev = thinned[thinned.length - 1];
+      if (prev && lm.distM - prev.distM < 1500) {
+        if (lm.elevationM > prev.elevationM) thinned[thinned.length - 1] = lm;
+      } else thinned.push(lm);
+    }
+    landmarks.length = 0;
+    landmarks.push(...thinned);
+    if (built) {
+      for (const sl of built.stopLandmarks) landmarks.push(sl);
+      landmarks.sort((a, b) => a.distM - b.distM);
+    }
+  }
+
+  const stageNumberingNote =
+    cfg.stagesPlan?.note ||
+    (hasStages ? "Stages are editorial sections; distances and elevation are calculated from the mapped route." : "");
 
   const summary = {
     id: slug,
@@ -197,13 +699,25 @@ async function buildRoute(slug) {
     minElevationM: Math.round(Math.min(...eleDisplay)),
     maxElevationM: Math.round(Math.max(...eleDisplay)),
     avgElevationM: Math.round(eleDisplay.reduce((x, y) => x + y, 0) / eleDisplay.length),
-    highestPoint: { elevationM: Math.round(eleDisplay[maxIdx]), distM: Math.round(samples[maxIdx].dist), stage: null, lon: round(samples[maxIdx].lon, 5), lat: round(samples[maxIdx].lat, 5) },
-    lowestPoint: { elevationM: Math.round(eleDisplay[minIdx]), distM: Math.round(samples[minIdx].dist), stage: null, lon: round(samples[minIdx].lon, 5), lat: round(samples[minIdx].lat, 5) },
-    stageCount: 0,
+    highestPoint: {
+      elevationM: Math.round(eleDisplay[maxIdx]),
+      distM: Math.round(samples[maxIdx].dist),
+      stage: hasStages ? sampleStage[maxIdx] : null,
+      lon: round(samples[maxIdx].lon, 5),
+      lat: round(samples[maxIdx].lat, 5),
+    },
+    lowestPoint: {
+      elevationM: Math.round(eleDisplay[minIdx]),
+      distM: Math.round(samples[minIdx].dist),
+      stage: hasStages ? sampleStage[minIdx] : null,
+      lon: round(samples[minIdx].lon, 5),
+      lat: round(samples[minIdx].lat, 5),
+    },
+    stageCount: stages.length,
     variantCount: variants.length,
     stats: {
-      distanceByStage: [],
-      ascentByStage: [],
+      distanceByStage: stages.map((s) => ({ stage: s.number, value: s.distanceM })),
+      ascentByStage: stages.map((s) => ({ stage: s.number, value: s.ascentM })),
       aboveThresholdPct,
       thresholdNote: "share of the 100 m route samples at or above each elevation",
       byRegion: [],
@@ -211,22 +725,35 @@ async function buildRoute(slug) {
     valueType: "calculated",
     valueNote: `Distance is calculated from OpenStreetMap route geometry. Elevation gain, loss and extrema are calculated from ${ds.short} sampled every 100 m and smoothed over 500 m; they are estimates, not official figures.`,
     sources: [
-      { name: `OpenStreetMap — ${rel.tags?.name || cfg.name} (relation ${rel.id})`, url: `https://www.openstreetmap.org/relation/${rel.id}`, license: "ODbL 1.0", accessed: new Date().toISOString().slice(0, 10) },
+      {
+        name: `OpenStreetMap — ${rel.tags?.name || cfg.name} (relation${rels.length > 1 ? "s" : ""} ${rels.map((r) => r.id).join(", ")})`,
+        url: `https://www.openstreetmap.org/relation/${rel.id}`,
+        license: "ODbL 1.0",
+        accessed: new Date().toISOString().slice(0, 10),
+      },
       { name: `${ds.short} elevation model via OpenTopoData`, url: ds.url, license: ds.license, accessed: new Date().toISOString().slice(0, 10) },
     ],
     links: cfg.links,
     lastVerified: new Date().toISOString().slice(0, 10),
     updatedAt: new Date().toISOString(),
     direction: cfg.direction || "",
-    stageNumberingNote: "",
+    stageNumberingNote,
   };
 
-  const route = {
-    ...summary,
-    stages: [],
-    variants,
-    poiCounts: {},
-  };
+  // Aggregates by region
+  if (hasStages) {
+    const order = [];
+    const acc = new Map();
+    for (const s of stages) {
+      if (!acc.has(s.region)) { acc.set(s.region, { region: s.region, label: s.regionLabel, distanceM: 0, ascentM: 0 }); order.push(s.region); }
+      const a = acc.get(s.region);
+      a.distanceM += s.distanceM;
+      a.ascentM += s.ascentM;
+    }
+    summary.stats.byRegion = order.map((r) => acc.get(r));
+  }
+
+  const route = { ...summary, stages, variants, poiCounts };
 
   const profile = {
     routeId: slug,
@@ -234,21 +761,25 @@ async function buildRoute(slug) {
     totalDistanceM: Math.round(totalDistM),
     elevationSource: ds.full,
     smoothing: "3-sample moving average for display, 5-sample (500 m) for ascent/descent",
-    samples: samples.map((sm, i) => [Math.round(sm.dist), Math.round(eleDisplay[i]), 0, round(sm.lon, 4), round(sm.lat, 4)]),
-    stageBounds: [],
-    landmarks: [],
+    samples: samples.map((sm, i) => [Math.round(sm.dist), Math.round(eleDisplay[i]), sampleStage[i], round(sm.lon, 4), round(sm.lat, 4)]),
+    stageBounds: built ? built.stageBounds : [],
+    landmarks,
   };
 
   const outDir = path.join(publicDir, slug);
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, "route.json"), JSON.stringify(route));
   fs.writeFileSync(path.join(outDir, "profile.json"), JSON.stringify(profile));
-  // Empty POI collection (points of interest are compiled for the GR 11 only).
-  fs.writeFileSync(path.join(outDir, "pois.geojson"), JSON.stringify({ type: "FeatureCollection", features: [] }));
+  fs.writeFileSync(path.join(outDir, "pois.geojson"), JSON.stringify(pois));
   fs.writeFileSync(path.join(interDir, `summary-${slug}.json`), JSON.stringify(summary));
-  console.log(`  built ${slug}: ${(route.distanceM / 1000).toFixed(1)} km · +${route.ascentM} m · −${route.descentM} m · ${route.minElevationM}–${route.maxElevationM} m · ${variants.length} variants`);
-  if (a.gaps.length) {
-    console.log(`  connector gaps (straight links between mapped pieces): ${a.gaps.length}, total ${(a.gaps.reduce((s, g) => s + g.distanceM, 0) / 1000).toFixed(1)} km`);
+  console.log(
+    `  built ${slug}: ${(route.distanceM / 1000).toFixed(1)} km · +${route.ascentM} m · −${route.descentM} m · ${route.minElevationM}–${route.maxElevationM} m · ${stages.length} stages · ${variants.length} variants · ${pois.features.length} POIs`,
+  );
+  if (gaps.length) {
+    console.log(`  connector gaps (straight links between mapped pieces): ${gaps.length}, total ${(gaps.reduce((s, g) => s + g.distanceM, 0) / 1000).toFixed(1)} km`);
+    for (const g of gaps) {
+      if (g.distanceM > 500) console.log(`    gap ${(g.distanceM / 1000).toFixed(1)} km from [${g.fromCoord[1].toFixed(3)}, ${g.fromCoord[0].toFixed(3)}] to [${g.toCoord[1].toFixed(3)}, ${g.toCoord[0].toFixed(3)}]`);
+    }
   }
   return true;
 }

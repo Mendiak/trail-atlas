@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Map as MlMap, MapMouseEvent, StyleSpecification, GeoJSONSource } from "maplibre-gl";
+import type { FilterSpecification, Map as MlMap, MapMouseEvent, StyleSpecification, GeoJSONSource } from "maplibre-gl";
 import { buildMapStyle, MAP_DATA, type MapTheme } from "@/lib/mapStyle";
 import { LAYER_DEFS, type LayerId } from "@/lib/layers";
 import { CATEGORY_LABELS, formatKm, formatSigned, subcategoryLabel } from "@/lib/format";
 import { buildFullRouteCoords } from "@/lib/profile";
-import type { Catalog, LoadedData, PoiFeature, Stage } from "@/lib/types";
+import type { Catalog, LoadedData, LonLat, PoiFeature, Stage } from "@/lib/types";
 
 export interface FitRequest {
   kind: "route" | "stage" | "world";
@@ -14,6 +14,15 @@ export interface FitRequest {
   ts: number;
   /** Also return the camera to north-up, top-down. */
   resetOrientation?: boolean;
+}
+
+export type WorldMode = "featured" | "all";
+
+/** Route currently shown by the entry carousel ("featured" world mode). */
+export interface FeaturedRoute {
+  slug: string;
+  bbox: [number, number, number, number];
+  line: LonLat[] | null;
 }
 
 interface HoverSamplePoint {
@@ -25,6 +34,9 @@ interface MapViewProps {
   catalog: Catalog;
   data: LoadedData | null;
   view: "world" | "route";
+  /** In the world view: guided carousel ("featured") or the all-trails map ("all"). */
+  worldMode: WorldMode;
+  featured: FeaturedRoute | null;
   selectedStage: number | null;
   selectedPoiId: string | null;
   hoverSample: HoverSamplePoint | null;
@@ -35,6 +47,8 @@ interface MapViewProps {
   onSelectRoute: (slug: string) => void;
   onClearPoi: () => void;
   onResetView: () => void;
+  /** The user panned or zoomed the map themselves (entry view stops autoplay). */
+  onUserExplore: () => void;
   showZoomControls: boolean;
   theme: MapTheme;
   terrainOn: boolean;
@@ -81,6 +95,8 @@ export default function MapView({
   catalog,
   data,
   view,
+  worldMode,
+  featured,
   selectedStage,
   selectedPoiId,
   hoverSample,
@@ -91,6 +107,7 @@ export default function MapView({
   onSelectRoute,
   onClearPoi,
   onResetView,
+  onUserExplore,
   showZoomControls,
   theme,
   terrainOn,
@@ -100,7 +117,10 @@ export default function MapView({
   const mapRef = useRef<MlMap | null>(null);
   const maplibreRef = useRef<typeof import("maplibre-gl") | null>(null);
   const readyRef = useRef(false);
-  const fittedInitial = useRef(false);
+  const lastWorldFocus = useRef<string | null>(null);
+  const veilRef = useRef<HTMLDivElement>(null);
+  const veilVisibleRef = useRef(true);
+  const veilToken = useRef(0);
   const [mapReady, setMapReady] = useState(false);
   // Bumped every time the style (basemap + glyphs) finishes loading, including
   // after a light/dark swap, so the data layers can be re-added on top of it.
@@ -112,16 +132,31 @@ export default function MapView({
   const pal = MAP_DATA[theme];
 
   // Latest callbacks in refs so map handlers always see fresh props.
-  const cbRef = useRef({ onSelectStage, onSelectPoi, onSelectRoute, onClearPoi, view });
+  const cbRef = useRef({ onSelectStage, onSelectPoi, onSelectRoute, onClearPoi, onUserExplore, view, worldMode });
   const layersRef = useRef(layers);
   const viewRef = useRef(view);
+  const worldModeRef = useRef(worldMode);
+  const featuredRef = useRef(featured);
   useEffect(() => {
-    cbRef.current = { onSelectStage, onSelectPoi, onSelectRoute, onClearPoi, view };
+    cbRef.current = { onSelectStage, onSelectPoi, onSelectRoute, onClearPoi, onUserExplore, view, worldMode };
     viewRef.current = view;
-  }, [onSelectStage, onSelectPoi, onSelectRoute, onClearPoi, view]);
+    worldModeRef.current = worldMode;
+    featuredRef.current = featured;
+  }, [onSelectStage, onSelectPoi, onSelectRoute, onClearPoi, onUserExplore, view, worldMode, featured]);
   useEffect(() => {
     layersRef.current = layers;
   }, [layers]);
+
+  // Entry-view fade veil. Opacity is driven straight on the DOM element so the
+  // map can be swapped while fully covered without a React render per frame.
+  const setVeil = (visible: boolean, instant: boolean) => {
+    const el = veilRef.current;
+    if (!el) return;
+    veilVisibleRef.current = visible;
+    el.style.transitionDuration = instant ? "0ms" : visible ? "200ms" : "420ms";
+    el.style.transitionTimingFunction = visible ? "ease-in" : "ease-out";
+    el.style.opacity = visible ? "1" : "0";
+  };
 
   // ------------------------------------------------------------------ init
   useEffect(() => {
@@ -178,6 +213,9 @@ export default function MapView({
       // --- interactions -------------------------------------------------
       map.on("click", (e: MapMouseEvent) => {
         if (!readyRef.current) return;
+        // A click moves the camera or the view; a tooltip left over from the
+        // previous hover would point at the wrong place.
+        setTooltip(null);
         const hit = pickFeature(map, e.point.x, e.point.y, layersRef.current);
         const cur = cbRef.current;
         if (!hit) {
@@ -185,8 +223,14 @@ export default function MapView({
           return;
         }
         if (cur.view === "world") {
+          const props = hit.feature.properties ?? {};
+          if (props.cluster) {
+            // Cluster bubble: zoom in until its routes separate into pins.
+            void zoomIntoCluster(map, hit.feature);
+            return;
+          }
           // World markers carry the slug of the route.
-          const slug = String(hit.feature.properties?.slug ?? "");
+          const slug = String(props.slug ?? "");
           if (slug) cur.onSelectRoute(slug);
           return;
         }
@@ -212,7 +256,11 @@ export default function MapView({
         const props = hit.feature.properties || {};
         let title = String(props.name || "");
         let subtitle = "";
-        if (props.slug) {
+        if (props.cluster) {
+          const n = Number(props.point_count);
+          title = `${n} ${n === 1 ? "trail" : "trails"} here`;
+          subtitle = "Click to zoom in and pick one";
+        } else if (props.slug) {
           title = String(props.label || props.slug);
           subtitle = "Click to open the route";
         } else if (hit.kind === "stage") {
@@ -227,6 +275,18 @@ export default function MapView({
         }
         setTooltip({ x: e.point.x, y: e.point.y, title, subtitle });
       });
+
+      // User-driven camera moves in the entry view stop the carousel autoplay.
+      // Programmatic flyTo/fitBounds emit these events without an originalEvent.
+      const onUserCameraMove = (e: { originalEvent?: unknown }) => {
+        if (!e.originalEvent) return;
+        const cur = cbRef.current;
+        if (cur.view === "world" && cur.worldMode === "featured") cur.onUserExplore();
+      };
+      map.on("dragstart", onUserCameraMove);
+      map.on("zoomstart", onUserCameraMove);
+      map.on("rotatestart", onUserCameraMove);
+      map.on("pitchstart", onUserCameraMove);
 
       map.getCanvas().addEventListener("mouseleave", () => {
         setTooltip(null);
@@ -305,7 +365,7 @@ export default function MapView({
       (map.getSource("ta-stages") as GeoJSONSource).setData(stagesFC as unknown as GeoJSON.GeoJSON);
       (map.getSource("ta-variants") as GeoJSONSource).setData(variantsFC as unknown as GeoJSON.GeoJSON);
       (map.getSource("ta-pois") as GeoJSONSource).setData(pois as unknown as GeoJSON.GeoJSON);
-      applyVisibility(map, viewRef.current, layersRef.current, pal);
+      applyVisibility(map, viewRef.current, layersRef.current, pal, worldModeRef.current);
       return;
     }
 
@@ -700,13 +760,14 @@ export default function MapView({
     });
 
     // Initial visibility
-    applyVisibility(map, viewRef.current, layersRef.current, pal);
+    applyVisibility(map, viewRef.current, layersRef.current, pal, worldModeRef.current);
     applySelection(map, selectedStage, selectedPoiId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapReady, data, theme, styleEpoch]);
 
   // ------------------------------------------------ world route markers
-  // One pin per documented route in catalog.json; refreshed when it changes.
+  // One pin per documented route in catalog.json (all-trails map) plus the
+  // simplified trace of the featured route currently shown by the carousel.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !catalog) return;
@@ -720,12 +781,26 @@ export default function MapView({
       };
     });
     const fc = { type: "FeatureCollection" as const, features };
+    // Routes that sit close together (the five European ones at world zoom)
+    // are merged by MapLibre into a count bubble; clicking it zooms in until
+    // the individual pins separate. Above clusterMaxZoom every route is a pin.
     if (!map.getSource("ta-world")) {
-      map.addSource("ta-world", { type: "geojson", data: fc as unknown as GeoJSON.GeoJSON });
+      map.addSource("ta-world", {
+        type: "geojson",
+        data: fc as unknown as GeoJSON.GeoJSON,
+        cluster: true,
+        clusterRadius: 46,
+        clusterMaxZoom: 6,
+      });
+      const unclustered: FilterSpecification = ["!", ["has", "point_count"]];
+      const clustered: FilterSpecification = ["has", "point_count"];
+      const clusterCircle = ["step", ["get", "point_count"], 15, 3, 19, 6, 23] as unknown as number;
+      const clusterPin = ["step", ["get", "point_count"], 10, 3, 12, 6, 15] as unknown as number;
       map.addLayer({
         id: "ta-world-ring",
         type: "circle",
         source: "ta-world",
+        filter: unclustered,
         paint: {
           "circle-radius": 14,
           "circle-color": pal.worldRingFill,
@@ -737,6 +812,7 @@ export default function MapView({
         id: "ta-world-pin",
         type: "circle",
         source: "ta-world",
+        filter: unclustered,
         paint: {
           "circle-radius": 4.5,
           "circle-color": pal.worldPin,
@@ -748,6 +824,7 @@ export default function MapView({
         id: "ta-world-label",
         type: "symbol",
         source: "ta-world",
+        filter: unclustered,
         layout: {
           "text-field": ["get", "label"],
           "text-font": ["Noto Sans Bold"],
@@ -763,12 +840,86 @@ export default function MapView({
           "text-halo-width": 2,
         },
       });
+      // Cluster bubble: same visual language as a single pin (translucent ring
+      // + solid accent dot), sized by how many routes it holds, with the count
+      // in the middle.
+      map.addLayer({
+        id: "ta-world-cluster-ring",
+        type: "circle",
+        source: "ta-world",
+        filter: clustered,
+        paint: {
+          "circle-radius": clusterCircle,
+          "circle-color": pal.worldRingFill,
+          "circle-stroke-color": pal.worldRingStroke,
+          "circle-stroke-width": 1.1,
+        },
+      });
+      map.addLayer({
+        id: "ta-world-cluster-pin",
+        type: "circle",
+        source: "ta-world",
+        filter: clustered,
+        paint: {
+          "circle-radius": clusterPin,
+          "circle-color": pal.worldPin,
+          "circle-stroke-color": pal.poiStroke,
+          "circle-stroke-width": 2,
+        },
+      });
+      map.addLayer({
+        id: "ta-world-cluster-count",
+        type: "symbol",
+        source: "ta-world",
+        filter: clustered,
+        layout: {
+          "text-field": ["get", "point_count_abbreviated"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 11,
+          "text-allow-overlap": true,
+        },
+        paint: {
+          "text-color": pal.casing,
+        },
+      });
     } else {
       (map.getSource("ta-world") as GeoJSONSource).setData(fc as unknown as GeoJSON.GeoJSON);
     }
-    applyVisibility(map, viewRef.current, layersRef.current, pal);
+
+    // Featured route preview trace (entry carousel): a single highlighted line.
+    // It is (re)filled here so a style reload (theme switch) restores it; the
+    // per-slide swap itself happens inside the fade transition below, so the
+    // line never changes while the map is visible.
+    const lineFC = previewLineFC(featuredRef.current);
+    if (!map.getSource("ta-preview")) {
+      map.addSource("ta-preview", { type: "geojson", data: lineFC as unknown as GeoJSON.GeoJSON });
+      map.addLayer({
+        id: "ta-preview-casing",
+        type: "line",
+        source: "ta-preview",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": pal.casing,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 2, 5.5, 6, 7.5, 10, 9.5] as unknown as number,
+        },
+      });
+      map.addLayer({
+        id: "ta-preview-line",
+        type: "line",
+        source: "ta-preview",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": pal.selected,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 2, 2.6, 6, 3.8, 10, 5.2] as unknown as number,
+        },
+      });
+    } else {
+      (map.getSource("ta-preview") as GeoJSONSource).setData(lineFC as unknown as GeoJSON.GeoJSON);
+    }
+
+    applyVisibility(map, viewRef.current, layersRef.current, pal, worldModeRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapReady, catalog, theme, styleEpoch]);
+  }, [mapReady, catalog, theme, styleEpoch, worldMode]);
 
   // ------------------------------------------------------- 3D terrain
   // Enabled from the "3D" map control. Disabled while in the World Explorer
@@ -810,9 +961,9 @@ export default function MapView({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady || !data || !map.getSource("ta-route")) return;
-    applyVisibility(map, view, layers, pal);
+    applyVisibility(map, view, layers, pal, worldMode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapReady, data, view, layers, theme, styleEpoch]);
+  }, [mapReady, data, view, worldMode, layers, theme, styleEpoch]);
 
   // ---------------------------------------------------------- selection
   useEffect(() => {
@@ -901,22 +1052,86 @@ export default function MapView({
     }
   }, [mapReady, data, fitRequest]);
 
-  // Reset initial world fit once data is ready (for deep reloads).
+  // ------------------------------------------- featured-route transitions
+  // The entry carousel does NOT fly the camera between routes: the map fades
+  // to the paper colour, swaps the trace and jumps to the new framing while
+  // fully covered, then fades back in. No continuous camera motion.
   useEffect(() => {
-    if (!mapReady || !data || fittedInitial.current) return;
-    fittedInitial.current = true;
-    if (view === "world") {
-      const map = mapRef.current;
-      if (map) {
-        const mobile = window.innerWidth < 768;
-        map.jumpTo({ center: mobile ? [8, 24] : [6, 30], zoom: mobile ? 0.9 : 1.25 });
-      }
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (view !== "world") {
+      lastWorldFocus.current = null;
+      setVeil(false, true);
+      return;
     }
-  }, [mapReady, data, view]);
+    if (worldMode === "all") {
+      // The all-trails map is framed by the fitRequest "world" flyTo.
+      lastWorldFocus.current = "all";
+      setVeil(false, true);
+      return;
+    }
+    const feat = featuredRef.current;
+    if (!feat) {
+      setVeil(false, true);
+      return;
+    }
+    const key = `featured:${feat.slug}`;
+    if (lastWorldFocus.current === key) return;
+    lastWorldFocus.current = key;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      applyFeaturedRoute(map, feat);
+      setVeil(false, true);
+      return;
+    }
+
+    const token = ++veilToken.current;
+    const alreadyCovered = veilVisibleRef.current;
+    setVeil(true, alreadyCovered);
+    let tSwap = 0;
+    let tReveal = 0;
+    let onIdle: (() => void) | null = null;
+    const cleanup = () => {
+      window.clearTimeout(tSwap);
+      window.clearTimeout(tReveal);
+      if (onIdle) {
+        map.off("idle", onIdle);
+        onIdle = null;
+      }
+    };
+    const swap = () => {
+      if (veilToken.current !== token) return;
+      applyFeaturedRoute(map, feat);
+      let revealed = false;
+      const reveal = () => {
+        if (revealed || veilToken.current !== token) return;
+        revealed = true;
+        cleanup();
+        setVeil(false, false);
+      };
+      onIdle = reveal;
+      map.on("idle", reveal);
+      // Never keep the map hidden for long, even if tiles are slow.
+      tReveal = window.setTimeout(reveal, 650);
+    };
+    // On first load the veil is already opaque; otherwise let it fade out.
+    if (alreadyCovered) swap();
+    else tSwap = window.setTimeout(swap, 210);
+
+    return () => {
+      // Invalidate any pending swap/reveal of this run (token is captured).
+      veilToken.current = token + 1;
+      cleanup();
+    };
+  }, [mapReady, view, worldMode, featured?.slug]);
 
   return (
     <div className="absolute inset-0">
       <div ref={containerRef} className="ta-map absolute inset-0" />
+
+      {/* Fade veil for entry-view route swaps (opacity driven by setVeil) */}
+      <div ref={veilRef} aria-hidden className="pointer-events-none absolute inset-0 z-10 bg-paper opacity-100" />
 
       {tooltip && (
         <div
@@ -1064,14 +1279,88 @@ function addPeakIcon(map: MlMap, pal: (typeof MAP_DATA)[MapTheme]) {
   map.addImage("ta-peak-tri", { width: size, height: size, data: imageData.data }, { pixelRatio: 2 });
 }
 
+/** GeoJSON for the featured trace (single line, or an empty collection). */
+function previewLineFC(feat: FeaturedRoute | null) {
+  return {
+    type: "FeatureCollection" as const,
+    features:
+      feat?.line && feat.line.length > 1
+        ? [
+            {
+              type: "Feature" as const,
+              properties: { slug: feat.slug },
+              geometry: { type: "LineString" as const, coordinates: feat.line },
+            },
+          ]
+        : [],
+  };
+}
+
+/**
+ * Padding so a framed route stays clear of the carousel card. The panel
+ * (data-world-panel) sits on the left on desktop and along the bottom on
+ * phones, so the padding mirrors its real bounding box.
+ */
+function featuredPadding() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const mobile = vw < 768;
+  const top = mobile ? 76 : 84;
+  const right = mobile ? 16 : 72;
+  let bottom = mobile ? 320 : 72;
+  let left = mobile ? 16 : 500;
+  const panel = document.querySelector<HTMLElement>("[data-world-panel]");
+  if (panel) {
+    const r = panel.getBoundingClientRect();
+    if (mobile) {
+      bottom = Math.max(vh - r.top + 24, 120);
+    } else {
+      left = Math.max(460, Math.min(r.right + 32, vw * 0.58));
+    }
+  }
+  // Never let the padding eat the whole viewport (short landscape phones).
+  if (top + bottom > vh * 0.78) bottom = Math.max(48, vh * 0.78 - top);
+  if (left + right > vw * 0.78) left = Math.max(32, vw * 0.78 - right);
+  return { top, bottom, left, right };
+}
+
+/**
+ * Swap the entry view to another route without any camera travel: the trace
+ * and framing change in one instant jump, called while the fade veil is fully
+ * opaque (or immediately under prefers-reduced-motion).
+ */
+function applyFeaturedRoute(map: MlMap, feat: FeaturedRoute) {
+  const src = map.getSource("ta-preview") as GeoJSONSource | undefined;
+  if (src) src.setData(previewLineFC(feat) as unknown as GeoJSON.GeoJSON);
+  // fitBounds keeps the current bearing/pitch; the entry view is always flat.
+  if (map.getBearing() !== 0 || map.getPitch() !== 0) {
+    map.jumpTo({ bearing: 0, pitch: 0 });
+  }
+  map.fitBounds(
+    [
+      [feat.bbox[0], feat.bbox[1]],
+      [feat.bbox[2], feat.bbox[3]],
+    ],
+    {
+      padding: featuredPadding(),
+      maxZoom: 11.5,
+      duration: 0,
+      essential: true,
+    },
+  );
+}
+
 function applyVisibility(
   map: MlMap,
   view: "world" | "route",
   layers: Record<LayerId, boolean>,
   pal: (typeof MAP_DATA)[MapTheme],
+  worldMode: WorldMode,
 ) {
-  if (!map.getLayer("ta-route-line")) return;
+  // No early return on ta-route-line: the world layers below exist before any
+  // route has been opened, and must still follow the world mode.
   const isWorld = view === "world";
+  const isFeatured = isWorld && worldMode === "featured";
   for (const def of LAYER_DEFS) {
     const ids = GROUP_LAYER_IDS[def.id] || [];
     // World Explorer shows only a clean highlighted route; all detail layers
@@ -1083,7 +1372,9 @@ function applyVisibility(
       map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
     }
   }
-  // Route line: selection accent preview in the world view, ink in route view.
+  // Route line: selection accent preview in the all-trails world view, ink in
+  // route view. In the featured entry view the carousel's own preview trace
+  // (ta-preview-*) replaces it so a previously opened route never lingers.
   if (map.getLayer("ta-route-line")) {
     map.setPaintProperty("ta-route-line", "line-color", isWorld ? pal.selected : pal.route);
     map.setPaintProperty(
@@ -1093,13 +1384,30 @@ function applyVisibility(
         ? ["interpolate", ["linear"], ["zoom"], 1, 2.2, 5, 3.4, 9, 4]
         : ["interpolate", ["linear"], ["zoom"], 2, 1.8, 6, 2.8, 9, 3.6, 13, 4.4]) as unknown as number,
     );
+    map.setLayoutProperty("ta-route-line", "visibility", isFeatured ? "none" : "visible");
   }
   if (map.getLayer("ta-route-casing")) {
     map.setPaintProperty("ta-route-casing", "line-color", pal.casing);
+    map.setLayoutProperty("ta-route-casing", "visibility", isFeatured ? "none" : "visible");
   }
-  // World marker layers
-  for (const id of ["ta-world-ring", "ta-world-pin", "ta-world-label"]) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", isWorld ? "visible" : "none");
+  // World marker + cluster layers: only in the all-trails world view. The
+  // featured view shows a single highlighted trace instead.
+  const worldLayers = [
+    "ta-world-ring",
+    "ta-world-pin",
+    "ta-world-label",
+    "ta-world-cluster-ring",
+    "ta-world-cluster-pin",
+    "ta-world-cluster-count",
+  ];
+  for (const id of worldLayers) {
+    if (map.getLayer(id)) {
+      map.setLayoutProperty(id, "visibility", isWorld && worldMode === "all" ? "visible" : "none");
+    }
+  }
+  // Featured route trace (entry carousel)
+  for (const id of ["ta-preview-casing", "ta-preview-line"]) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", isFeatured ? "visible" : "none");
   }
   // Stage layer visibility should follow the toggle in route view only
   if (map.getLayer("ta-stages-casing")) {
@@ -1138,6 +1446,29 @@ function applySelection(map: MlMap, selectedStage: number | null, selectedPoiId:
   selectionState.prevPoi = selectedPoiId;
 }
 
+/** Zoom a world-map cluster into view so its member routes become pins. */
+async function zoomIntoCluster(
+  map: MlMap,
+  feature: { properties?: Record<string, unknown> | null; geometry?: unknown },
+) {
+  const props = feature.properties ?? {};
+  const coords = (feature.geometry as { type?: string; coordinates?: unknown } | undefined)?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) return;
+  const center: [number, number] = [Number(coords[0]), Number(coords[1])];
+  if (!Number.isFinite(center[0]) || !Number.isFinite(center[1])) return;
+  const src = map.getSource("ta-world") as GeoJSONSource | undefined;
+  if (!src) return;
+  try {
+    // Zoom at which the cluster splits into its children (at most
+    // clusterMaxZoom + 1, a little further so the pins breathe).
+    const expansion = await src.getClusterExpansionZoom(Number(props.cluster_id));
+    const zoom = Math.min(Math.max(expansion + 0.35, map.getZoom() + 1.4), 10.5);
+    map.easeTo({ center, zoom, duration: 700, essential: true });
+  } catch {
+    // Cluster no longer exists (data refreshed mid-click) — ignore.
+  }
+}
+
 function geomRank(type: string | undefined): number {
   if (!type) return 9;
   if (type.includes("Point")) return 0;
@@ -1150,15 +1481,23 @@ function pickFeature(
   x: number,
   y: number,
   layers: Record<LayerId, boolean>,
-): { kind: "stage" | "poi"; feature: { properties?: Record<string, unknown> | null } } | null {
+): {
+  kind: "stage" | "poi";
+  feature: { properties?: Record<string, unknown> | null; geometry?: unknown };
+} | null {
   try {
     const bbox: [[number, number], [number, number]] = [
       [x - 7, y - 7],
       [x + 7, y + 7],
     ];
-    const worldHitLayers = ["ta-world-pin", "ta-world-ring", "ta-world-label"].filter(
-      (id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none",
-    );
+    const worldHitLayers = [
+      "ta-world-cluster-count",
+      "ta-world-cluster-pin",
+      "ta-world-cluster-ring",
+      "ta-world-pin",
+      "ta-world-ring",
+      "ta-world-label",
+    ].filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
     if (worldHitLayers.length) {
       const hits = map.queryRenderedFeatures(bbox, { layers: worldHitLayers });
       if (hits.length) return { kind: "poi", feature: hits[0] as unknown as { properties?: Record<string, unknown> } };

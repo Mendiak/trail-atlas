@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import type { Catalog, PlannedRoute, RouteSummary } from "@/lib/types";
 import { formatKm } from "@/lib/format";
-import { IconArrowRight, IconExternal, IconPin, IconSearch } from "./Icons";
+import { IconArrowRight, IconChevronLeft, IconExternal, IconPin, IconSearch } from "./Icons";
 
 function unique(values: string[]): string[] {
   return [...new Set(values)].sort((a, b) => a.localeCompare(b));
@@ -30,10 +31,12 @@ function routeTitle(route: RouteSummary): string {
 export default function WorldOverlay({
   catalog,
   onEnterRoute,
+  onShowFeatured,
   loadingSlug,
 }: {
   catalog: Catalog;
   onEnterRoute: (slug: string) => void;
+  onShowFeatured: () => void;
   loadingSlug?: string | null;
 }) {
   const [query, setQuery] = useState("");
@@ -78,14 +81,22 @@ export default function WorldOverlay({
     <div className="pointer-events-none absolute inset-0 z-20">
       <div className="ta-scroll pointer-events-auto absolute top-[62px] right-3 left-3 max-h-[calc(100%-78px)] overflow-y-auto rounded-lg border border-line bg-card sm:top-[88px] sm:left-8 sm:max-h-[calc(100%-116px)] sm:w-[452px]">
         <div className="px-5 pt-6 pb-5 sm:px-7 sm:pt-8 sm:pb-6">
+          <button
+            type="button"
+            onClick={onShowFeatured}
+            className="-mt-1 mb-4 inline-flex items-center gap-1 rounded text-[11px] font-medium tracking-[0.1em] text-muted uppercase transition hover:text-ink"
+          >
+            <IconChevronLeft size={13} />
+            Featured trail
+          </button>
           <p className="ta-eyebrow">A cartographic atlas of long-distance trails</p>
-          <h1 className="mt-3 font-serif text-[40px] leading-[0.98] tracking-[-0.015em] text-ink sm:text-[50px]">
+          <h2 className="mt-3 font-serif text-[40px] leading-[0.98] tracking-[-0.015em] text-ink sm:text-[50px]">
             One world.
             <br />
             Hundreds of trails.
             <br />
             <span className="italic">One atlas.</span>
-          </h1>
+          </h2>
           <p className="mt-4 max-w-[42ch] text-[14px] leading-[1.65] text-muted">
             Maps, elevation profiles, statistics and source links for the world&apos;s great mountain routes — from
             the Pyrenees and the Alps to Anatolia and the Andes.
@@ -263,11 +274,21 @@ function FilterSelect({
 
 function RouteCard({ route, onEnter, loading }: { route: RouteSummary; onEnter: (slug: string) => void; loading?: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={() => onEnter(route.slug)}
-      disabled={loading}
-      className="group block w-full rounded-lg border border-line bg-card p-4 text-left transition hover:border-ink hover:bg-elevated disabled:opacity-70"
+    <Link
+      href={`/trails/${route.slug}`}
+      onClick={(e) => {
+        if (loading) {
+          e.preventDefault();
+          return;
+        }
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        onEnter(route.slug);
+      }}
+      aria-disabled={loading || undefined}
+      className={`group block w-full rounded-lg border border-line bg-card p-4 text-left transition hover:border-ink hover:bg-elevated ${
+        loading ? "pointer-events-none opacity-70" : ""
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -297,6 +318,6 @@ function RouteCard({ route, onEnter, loading }: { route: RouteSummary; onEnter: 
         <span>+{route.ascentM.toLocaleString("en-US")} m</span>
         {route.maxElevationM > 0 && <span>high point {route.maxElevationM.toLocaleString("en-US")} m</span>}
       </div>
-    </button>
+    </Link>
   );
 }

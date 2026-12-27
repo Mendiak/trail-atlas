@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
-import type { FitRequest } from "@/components/MapView";
+import Link from "next/link";
+import type { FeaturedRoute, FitRequest, WorldMode } from "@/components/MapView";
 import type { HoverPoint } from "@/components/ProfilePanel";
+import EntryCarousel from "@/components/EntryCarousel";
 import WorldOverlay from "@/components/WorldOverlay";
 import {
   LayersContent, PoiDetailContent, RouteOverviewContent, StageDetailContent, StagesListContent, StatsContent,
@@ -13,7 +15,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { DEFAULT_LAYERS, LAYER_DEFS, type LayerId } from "@/lib/layers";
 import { readTheme, THEME_EVENT, type Theme } from "@/lib/theme";
 import { downloadRouteGpx, downloadStageGpx } from "@/lib/gpx";
-import type { Catalog, LoadedData, PoiCollection, PoiFeature } from "@/lib/types";
+import type { Catalog, LoadedData, PoiCollection, PoiFeature, Previews, RouteSummary } from "@/lib/types";
 
 const MapView = dynamic(() => import("@/components/MapView"), { ssr: false });
 const ProfilePanel = dynamic(() => import("@/components/ProfilePanel"), { ssr: false });
@@ -47,16 +49,24 @@ async function loadRouteData(slug: string): Promise<{ route: LoadedData["route"]
   return { route, profile, pois };
 }
 
-export default function AtlasApp() {
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
+export default function AtlasApp({
+  catalog,
+  previews,
+}: {
+  catalog: Catalog;
+  previews: Previews | null;
+}) {
   const [data, setData] = useState<LoadedData | null>(null);
   const [routeLoading, setRouteLoading] = useState<string | null>(null);
   const cacheRef = useRef<Map<string, LoadedData>>(new Map());
   const loadSeqRef = useRef(0);
 
   const [view, setView] = useState<"world" | "route">("world");
+  // Entry view = featured-route carousel ("featured"); the classic world map
+  // with all pins and the searchable list lives behind "All trails" ("all").
+  const [worldMode, setWorldMode] = useState<WorldMode>("featured");
+  const [featuredIndex, setFeaturedIndex] = useState(0);
+  const [autoplayOn, setAutoplayOn] = useState(true);
   const [selectedStage, setSelectedStage] = useState<number | null>(null);
   const [selectedPoi, setSelectedPoi] = useState<PoiFeature | null>(null);
   const [layers, setLayers] = useState<Record<LayerId, boolean>>({ ...DEFAULT_LAYERS });
@@ -87,22 +97,6 @@ export default function AtlasApp() {
   useEffect(() => {
     if (leftPanelScrollRef.current) leftPanelScrollRef.current.scrollTop = 0;
   }, [panelTab, data]);
-
-  // ------------------------------------------------------------ load catalog
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const cat = (await fetchJson("/data/catalog.json")) as Catalog;
-        if (!cancelled) setCatalog(cat);
-      } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Unknown loading error");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey]);
 
   // ------------------------------------------------------- viewport flag
   useEffect(() => {
@@ -166,6 +160,61 @@ export default function AtlasApp() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // --------------------------------------------------- featured carousel
+  // Slides follow previews.json's curated order (FEATURED_ORDER in
+  // scripts/routes.config.mjs); any catalog route missing from it is appended
+  // so a newly documented trail can never be left out of the rotation.
+  const featuredRoutes = useMemo<RouteSummary[]>(() => {
+    if (!catalog) return [];
+    const remaining = new Map(catalog.routes.map((r) => [r.slug, r]));
+    const ordered: RouteSummary[] = [];
+    for (const slug of previews?.order ?? []) {
+      const r = remaining.get(slug);
+      if (r) {
+        ordered.push(r);
+        remaining.delete(slug);
+      }
+    }
+    for (const r of catalog.routes) if (remaining.has(r.slug)) ordered.push(r);
+    return ordered;
+  }, [catalog, previews]);
+  const featuredCount = featuredRoutes.length;
+  const featuredIndexSafe = featuredCount > 0 ? featuredIndex % featuredCount : 0;
+  const featuredRoute = featuredRoutes[featuredIndexSafe] ?? null;
+
+  const featuredWorld = useMemo<FeaturedRoute | null>(() => {
+    if (!featuredRoute || view !== "world" || worldMode !== "featured") return null;
+    const preview = previews?.routes[featuredRoute.slug];
+    return {
+      slug: featuredRoute.slug,
+      bbox: preview?.bbox ?? featuredRoute.bbox,
+      line: preview?.line ?? null,
+    };
+  }, [featuredRoute, previews, view, worldMode]);
+
+  const advanceFeatured = useCallback(() => {
+    setFeaturedIndex((i) => (featuredCount > 0 ? (i + 1) % featuredCount : i));
+  }, [featuredCount]);
+
+  // Any manual slide change also stops autoplay for the rest of the session
+  // (or until the user presses play again).
+  const selectFeatured = useCallback((i: number) => {
+    setFeaturedIndex(i);
+    setAutoplayOn(false);
+  }, []);
+
+  const toggleAutoplay = useCallback(() => setAutoplayOn((v) => !v), []);
+  const stopAutoplay = useCallback(() => setAutoplayOn(false), []);
+
+  const showAllTrails = useCallback(() => {
+    setWorldMode("all");
+    setAutoplayOn(false);
+    setFitRequest({ kind: "world", ts: Date.now() });
+  }, []);
+
+  // Returning to the carousel keeps the slide the user was last on.
+  const showFeatured = useCallback(() => setWorldMode("featured"), []);
+
   // ----------------------------------------------------------- actions
   const selectRoute = useCallback(
     async (slug: string) => {
@@ -187,6 +236,7 @@ export default function AtlasApp() {
       if (cached) {
         setData({ ...cached, catalog });
         setView("route");
+        syncRouteParam(slug);
         setFitRequest({ kind: "route", ts: Date.now(), resetOrientation: true });
         return;
       }
@@ -199,6 +249,7 @@ export default function AtlasApp() {
         cacheRef.current.set(slug, loaded);
         setData(loaded);
         setView("route");
+        syncRouteParam(slug);
         setFitRequest({ kind: "route", ts: Date.now(), resetOrientation: true });
       } catch (e) {
         if (seq === loadSeqRef.current) {
@@ -211,10 +262,16 @@ export default function AtlasApp() {
     [catalog],
   );
 
+  // The logo always returns to a fresh entry view: featured carousel, first
+  // slide, autoplay on. MapView frames the first route as the view leaves
+  // "route" (or as the mode/slide changes), so no fitRequest is needed here.
   const goWorld = useCallback(() => {
     loadSeqRef.current++;
     setRouteLoading(null);
     setView("world");
+    setWorldMode("featured");
+    setFeaturedIndex(0);
+    setAutoplayOn(true);
     setSelectedStage(null);
     setSelectedPoi(null);
     setHoverSample(null);
@@ -222,8 +279,20 @@ export default function AtlasApp() {
     setLayersOpen(false);
     setMobileSheet(null);
     setTerrainOn(false);
-    setFitRequest({ kind: "world", ts: Date.now() });
+    syncRouteParam(null);
   }, []);
+
+  // Deep link from static trail pages: /?route=<slug> opens that trail directly.
+  const deepLinkRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkRef.current) return;
+    deepLinkRef.current = true;
+    const slug = new URLSearchParams(window.location.search).get("route");
+    if (!slug || !catalog.routes.some((r) => r.slug === slug)) return;
+    // Deferred so the initial paint completes before the route data loads.
+    const timer = window.setTimeout(() => void selectRoute(slug), 0);
+    return () => window.clearTimeout(timer);
+  }, [catalog, selectRoute]);
 
   const selectStage = useCallback((n: number) => {
     setSelectedStage(n);
@@ -372,6 +441,8 @@ export default function AtlasApp() {
           catalog={catalog}
           data={data}
           view={view}
+          worldMode={worldMode}
+          featured={featuredWorld}
           selectedStage={selectedStage}
           selectedPoiId={selectedPoi?.properties.id ?? null}
           hoverSample={hoverSample}
@@ -382,6 +453,7 @@ export default function AtlasApp() {
           onSelectRoute={selectRoute}
           onClearPoi={clearPoi}
           onResetView={resetToFullRoute}
+          onUserExplore={stopAutoplay}
           showZoomControls={view === "route"}
           theme={theme}
           terrainOn={terrainOn}
@@ -392,17 +464,27 @@ export default function AtlasApp() {
       {/* Top bar */}
       <header className="absolute inset-x-0 top-0 z-50 flex h-12 items-center justify-between gap-3 border-b border-line bg-paper px-3 sm:h-14 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={goWorld}
+          <Link
+            href="/"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              e.preventDefault();
+              goWorld();
+            }}
             className="group flex shrink-0 items-center gap-2.5"
-            title="Trail Atlas — back to the world explorer"
+            title="Trail Atlas — home"
           >
             <IconMountain size={26} className="text-ink transition group-hover:opacity-60" />
-            <span className="font-serif text-[23px] leading-none tracking-[-0.01em] text-ink sm:text-[25px]">
-              Trail <span className="italic">Atlas</span>
-            </span>
-          </button>
+            {view === "world" ? (
+              <h1 className="m-0 font-serif text-[23px] leading-none tracking-[-0.01em] text-ink sm:text-[25px]">
+                Trail <span className="italic">Atlas</span>
+              </h1>
+            ) : (
+              <span className="font-serif text-[23px] leading-none tracking-[-0.01em] text-ink sm:text-[25px]">
+                Trail <span className="italic">Atlas</span>
+              </span>
+            )}
+          </Link>
           {activeRoute && (
             <span className="hidden items-center gap-2.5 border-l border-line pl-3.5 text-[12px] text-muted lg:flex">
               <span className="font-medium text-ink">{activeRoute.route.shortName}</span>
@@ -485,12 +567,37 @@ export default function AtlasApp() {
             </div>
           )}
 
+          <Link
+            href="/about"
+            className="inline-flex h-10 items-center rounded-md px-2.5 text-[12px] font-medium text-muted transition hover:bg-wash hover:text-ink sm:h-8"
+          >
+            About
+          </Link>
+
           <ThemeToggle />
         </div>
       </header>
 
-      {/* World explorer overlay */}
-      {catalog && view === "world" && <WorldOverlay catalog={catalog} onEnterRoute={selectRoute} loadingSlug={routeLoading} />}
+      {/* Entry view: guided tour of featured routes */}
+      {catalog && view === "world" && worldMode === "featured" && featuredRoute && (
+        <EntryCarousel
+          routes={featuredRoutes}
+          index={featuredIndexSafe}
+          autoplayOn={autoplayOn}
+          onAdvance={advanceFeatured}
+          onManualSelect={selectFeatured}
+          onToggleAutoplay={toggleAutoplay}
+          onEnterRoute={selectRoute}
+          onShowAll={showAllTrails}
+          loadingSlug={routeLoading}
+          totalRoutes={catalog.routes.length}
+        />
+      )}
+
+      {/* All-trails explorer: world map with pins, search, filters and cards */}
+      {catalog && view === "world" && worldMode === "all" && (
+        <WorldOverlay catalog={catalog} onEnterRoute={selectRoute} onShowFeatured={showFeatured} loadingSlug={routeLoading} />
+      )}
 
       {activeRoute && activeNameParts && (
         <>
@@ -538,6 +645,8 @@ export default function AtlasApp() {
                 <div ref={rightPanelScrollRef} className="ta-scroll min-h-0 flex-1 overflow-y-auto">
                   <PoiDetailContent
                     poi={selectedPoi.properties}
+                    routeName={activeRoute.route.shortName}
+                    hasStages={hasStages}
                     onClose={clearPoi}
                     onShowStage={showStageFromPoi}
                   />
@@ -665,6 +774,8 @@ export default function AtlasApp() {
                   {mobileSheet === "poi" && selectedPoi && (
                     <PoiDetailContent
                       poi={selectedPoi.properties}
+                      routeName={activeRoute.route.shortName}
+                      hasStages={hasStages}
                       onClose={clearPoi}
                       onShowStage={showStageFromPoi}
                     />
@@ -683,20 +794,7 @@ export default function AtlasApp() {
         </div>
       )}
 
-      {/* Loading / error */}
-      {!catalog && !error && (
-        <div className="absolute inset-0 z-[70] flex flex-col items-center justify-center bg-paper px-6 text-center">
-          <IconMountain size={46} className="text-trail" />
-          <div className="mt-4 font-serif text-[42px] leading-none tracking-[-0.01em] text-ink">
-            Trail <span className="italic">Atlas</span>
-          </div>
-          <div className="ta-eyebrow mt-3">Loading the atlas…</div>
-          <div className="mt-6 h-[2px] w-44 overflow-hidden rounded-full bg-line">
-            <div className="ta-load-bar h-full w-1/2 rounded-full bg-trail" />
-          </div>
-        </div>
-      )}
-      {catalog && routeLoading && (
+      {routeLoading && (
         <div className="absolute inset-0 z-[65] flex flex-col items-center justify-center bg-paper/80 px-6 text-center">
           <IconMountain size={38} className="text-trail" />
           <div className="mt-3 font-serif text-[30px] leading-tight text-ink">
@@ -705,25 +803,20 @@ export default function AtlasApp() {
           <div className="ta-eyebrow mt-2">Preparing map, elevation profile &amp; statistics…</div>
         </div>
       )}
-      {error && !catalog && (
-        <div className="absolute inset-0 z-[70] flex flex-col items-center justify-center bg-paper px-6 text-center">
-          <IconMountain size={40} className="text-accent" />
-          <div className="mt-4 font-serif text-[32px] text-ink">The atlas could not load</div>
-          <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted">{error}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setReloadKey((k) => k + 1);
-            }}
-            className="ta-btn-primary mt-5"
-          >
-            Try again
-          </button>
-        </div>
-      )}
     </div>
   );
+}
+
+/** Keep the shareable ?route=<slug> query in sync with the in-app route view. */
+function syncRouteParam(slug: string | null) {
+  try {
+    const url = new URL(window.location.href);
+    if (slug) url.searchParams.set("route", slug);
+    else url.searchParams.delete("route");
+    window.history.replaceState(window.history.state, "", url);
+  } catch {
+    // History may be unavailable in sandboxed contexts; navigation still works.
+  }
 }
 
 /** "GR 11 · Senda Pirenaica" → { main: "GR 11", italic: "Senda Pirenaica" } */

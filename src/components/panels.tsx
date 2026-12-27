@@ -312,7 +312,8 @@ export function StagesListContent({
   return (
     <div className="px-3 pt-3 pb-6">
       <p className="px-2 pb-2 text-[11px] leading-relaxed text-faint">
-        Numbered west → east from Cabo de Higuer. Official FEEC stage codes shown alongside.
+        {route.stageNumberingNote ||
+          "Stages are editorial day sections; distances and elevation are calculated from the mapped route."}
       </p>
       <ul className="space-y-1">
         {route.stages.map((s, index) => {
@@ -348,7 +349,8 @@ export function StagesListContent({
                     {s.from} <span className="text-faint">→</span> {s.to}
                   </span>
                   <span className="mt-0.5 block text-[11px] text-faint">
-                    {s.officialCode} · {formatKm(s.distanceM)} · {formatSigned(s.ascentM)}
+                    {s.officialCode ? `${s.officialCode} · ` : ""}
+                    {formatKm(s.distanceM)} · {formatSigned(s.ascentM)}
                   </span>
                 </span>
                 <span
@@ -643,7 +645,8 @@ export function StageDetailContent({
     <div className="px-5 pt-5 pb-6">
       <div className="flex items-center justify-between gap-3">
         <Eyebrow>
-          Stage {stage.number} of {route.stageCount} · FEEC {stage.officialCode}
+          Stage {stage.number} of {route.stageCount}
+          {stage.officialCode ? ` · FEEC ${stage.officialCode}` : ""}
         </Eyebrow>
         <button
           type="button"
@@ -788,8 +791,9 @@ export function StageDetailContent({
         </button>
       </div>
       <p className="mt-2.5 text-[11px] leading-relaxed text-faint">
-        Distances and elevation change calculated from OpenStreetMap geometry (relation {stage.officialCode}) and
-        EU-DEM 25 m.
+        Distances and elevation change calculated from OpenStreetMap geometry (ODbL) and{" "}
+        {/SRTM/i.test(data.profile.elevationSource) ? "SRTM 90 m" : "EU-DEM 25 m"} elevation data. Stage stopovers are
+        snapped to the mapped route — see Method &amp; limits.
       </p>
     </div>
   );
@@ -801,10 +805,14 @@ const WIKI_LANG: Record<string, string> = { ca: "ca", es: "es", fr: "fr", en: "e
 
 export function PoiDetailContent({
   poi,
+  routeName,
+  hasStages = true,
   onClose,
   onShowStage,
 }: {
   poi: PoiProperties & { wikidata?: string | null };
+  routeName: string;
+  hasStages?: boolean;
   onClose: () => void;
   onShowStage: (n: number) => void;
 }) {
@@ -846,7 +854,13 @@ export function PoiDetailContent({
 
       <div className="mt-3.5 border-y border-line/80 py-3">
         <div className="text-[12px] leading-relaxed text-muted">
-          Located on <span className="font-medium text-ink">stage {poi.stage}</span> of the GR 11, at kilometre{" "}
+          {hasStages && poi.stage > 0 ? (
+            <>
+              Located on <span className="font-medium text-ink">stage {poi.stage}</span> of the {routeName}, at kilometre{" "}
+            </>
+          ) : (
+            <>Located on the {routeName}, at kilometre{" "}</>
+          )}
           <span className="font-medium text-ink tabular-nums">{kmAlong}</span> of the route
           {poi.offsetM > 30 ? (
             <>
@@ -856,10 +870,12 @@ export function PoiDetailContent({
             <> — right on the trail.</>
           )}
         </div>
-        <button type="button" onClick={() => onShowStage(poi.stage)} className="ta-btn-soft mt-2.5 w-full justify-center">
-          View stage {poi.stage} details
-          <IconArrowRight size={13} />
-        </button>
+        {hasStages && poi.stage > 0 && (
+          <button type="button" onClick={() => onShowStage(poi.stage)} className="ta-btn-soft mt-2.5 w-full justify-center">
+            View stage {poi.stage} details
+            <IconArrowRight size={13} />
+          </button>
+        )}
       </div>
 
       {poi.description && <p className="mt-3.5 text-[13px] leading-relaxed text-muted">{poi.description}</p>}
@@ -877,7 +893,7 @@ export function PoiDetailContent({
 
       <p className="mt-3 text-[11px] leading-relaxed text-faint">
         Point of interest compiled from OpenStreetMap contributors (ODbL). Elevation shown from the OSM tag when
-        available; position along the route is computed against the GR 11 geometry.
+        available; position along the route is computed against the {routeName} geometry.
       </p>
 
       {(wikiUrl || wikidataUrl || osmUrl) && (
@@ -945,8 +961,8 @@ export function LayersContent({
       <div className="px-4 pb-4 pt-4">
         <Eyebrow>Map layers</Eyebrow>
         <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
-          Route, elevation and satellite layers are available for this trail. Thematic points of interest have only
-          been compiled for the GR 11 so far.
+          Route and elevation layers are available for this trail. Thematic points of interest have not been compiled
+          for it yet.
         </p>
       </div>
     );

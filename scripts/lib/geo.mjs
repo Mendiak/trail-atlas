@@ -54,7 +54,7 @@ export const VARIANT_ROLES = new Set([
  */
 export function assembleRelation(
   rel,
-  { snapM = 20, excludeRoles = VARIANT_ROLES, joinComponents = false } = {},
+  { snapM = 20, excludeRoles = VARIANT_ROLES, joinComponents = false, chain = null, debugComponents = false } = {},
 ) {
   const allMembers = (rel.members || []).filter(
     (m) => m.type === "way" && Array.isArray(m.geometry) && m.geometry.length > 1,
@@ -291,6 +291,50 @@ export function assembleRelation(
     return { coords, duplicatedEdges: edges.length - baseEdgeCount, lengthM: lineLength(coords) };
   }
 
+  // ---- explicit chain of components, in the order given in the config ----
+  // `chain` is [{ index, reverse }] where index refers to the component list
+  // sorted by length (as returned by `debugComponents: true`).
+  if (Array.isArray(chain)) {
+    const pieces = chain.map(({ index, reverse }) => {
+      const c = comps[index];
+      if (!c) throw new Error(`component index ${index} out of range (${comps.length} components)`);
+      const built = buildComponent(c.idxs, { orient: false, pruneSpurs: false, pairOddNodes: true });
+      return { coords: reverse ? built.coords.slice().reverse() : built.coords, len: c.len };
+    });
+    const coords = [];
+    const gaps = [];
+    for (const piece of pieces) {
+      if (coords.length) {
+        const tail = coords[coords.length - 1];
+        const head = piece.coords[0];
+        const d = haversine(tail, head);
+        if (d > snapM) gaps.push({ fromCoord: tail, toCoord: head, distanceM: d });
+      }
+      for (const c of piece.coords) {
+        const last = coords[coords.length - 1];
+        if (last && last[0] === c[0] && last[1] === c[1]) continue;
+        coords.push(c);
+      }
+    }
+    const used = new Set(chain.map((c) => c.index));
+    const droppedLengthM = comps.reduce((s, c, i) => s + (used.has(i) ? 0 : c.len), 0);
+    return { coords, gaps, droppedLengthM, duplicatedEdges: 0, lengthM: lineLength(coords), memberCount: n, covered: 1 };
+  }
+
+  // ---- components, largest first (for inspection / explicit chaining) ----
+  if (debugComponents) {
+    return {
+      components: comps.map((c, index) => {
+        const pts = buildComponent(c.idxs, { orient: false, pruneSpurs: false, pairOddNodes: true }).coords;
+        return {
+          index, lengthM: Math.round(c.len), ways: c.idxs.length,
+          start: pts[0] ? [round(pts[0][1], 4), round(pts[0][0], 4)] : null,
+          end: pts.length ? [round(pts[pts.length - 1][1], 4), round(pts[pts.length - 1][0], 4)] : null,
+        };
+      }),
+    };
+  }
+
   // ---- default: largest component only ----
   if (!joinComponents) {
     const main = buildComponent(comps[0].idxs);
@@ -385,6 +429,42 @@ export function resample(coords, spacingM, { startDist = 0 } = {}) {
     out.push({ dist: startDist + total, lon: last[0], lat: last[1] });
   }
   return { samples: out, lengthM: total };
+}
+
+/**
+ * Sub-polyline between two cumulative distances (metres) along `coords`,
+ * interpolating the exact start and end points on the boundary segments.
+ */
+export function sliceByDistance(coords, startM, endM) {
+  if (!coords.length || endM <= startM) return [];
+  const out = [];
+  let started = false;
+  let acc = 0;
+  if (startM <= 0) {
+    out.push(coords[0]);
+    started = true;
+  }
+  for (let i = 1; i < coords.length; i++) {
+    const a = coords[i - 1], b = coords[i];
+    const seg = haversine(a, b);
+    const segStart = acc, segEnd = acc + seg;
+    if (!started && segEnd >= startM) {
+      const t = seg === 0 ? 0 : Math.max(0, Math.min(1, (startM - segStart) / seg));
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      started = true;
+    }
+    if (started) {
+      if (segEnd <= endM) {
+        out.push(b);
+      } else {
+        const t = seg === 0 ? 0 : Math.max(0, Math.min(1, (endM - segStart) / seg));
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        break;
+      }
+    }
+    acc = segEnd;
+  }
+  return out;
 }
 
 /** Douglas–Peucker simplification for display geometry. */

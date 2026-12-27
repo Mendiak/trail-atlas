@@ -130,6 +130,22 @@ export function IconArrowRight(props: IconProps) {
   );
 }
 
+export function IconPlay(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6.5 4.2v11.6L16 10 6.5 4.2Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function IconPause(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M7 4.5v11M13 4.5v11" strokeWidth="2" />
+    </svg>
+  );
+}
+
 export function IconEye(props: IconProps) {
   return (
     <svg {...base(props)}>

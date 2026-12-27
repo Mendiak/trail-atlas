@@ -43,6 +43,10 @@ next-env.d.ts
 # generated data pipeline artifacts (public/data is committed)
 /data/raw/
 /data/intermediate/
+/data/*.log
+
+# local tooling
+.playwright-mcp/
 
 # generated at install/build time
 /public/maplibre-gl-worker.mjs

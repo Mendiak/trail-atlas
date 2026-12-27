@@ -1,116 +1,110 @@
 # Trail Atlas
 
-**Interactive cartographic atlas of the world's great mountain trails.**
-Map-first, minimalist, data-driven — built with Next.js, React, TypeScript, Tailwind CSS, MapLibre GL JS and D3.
+*Interactive cartographic atlas of the world's great mountain trails.*
 
-The atlas is a fully static site: every route is a set of JSON/GeoJSON files under `public/data/routes/<slug>/`, so it can be hosted on Vercel (or any static host) with zero server runtime.
+![Trail Atlas — long-distance trails, one atlas](public/og-image.png)
 
-## Routes in the atlas
+**Live site:** [trail-atlas.vercel.app](https://trail-atlas.vercel.app) · **Methodology:** [About](https://trail-atlas.vercel.app/about) · **Data notes:** [docs/data.md](docs/data.md)
 
-| Route | Continent · countries | Length\* | Elevation\* | Notes |
-| --- | --- | --- | --- | --- |
-| **GR 11 · Senda Pirenaica** | Europe · Spain, Andorra, France | 840.8 km | 0 – 2,788 m | 37 stages, 15 variants, 3,200+ POIs, full layer system |
-| **TMB · Tour du Mont Blanc** | Europe · France, Italy, Switzerland | 167.8 km | 985 – 2,521 m | Circular route, 7 variants |
-| **GR 20 · Corsica** | Europe · France | 184.2 km | 257 – 2,567 m | 2 variants |
-| **Alta Via 1 · Dolomites** | Europe · Italy | 118.2 km | 390 – 2,569 m | Lago di Braies → Belluno |
-| **Alta Via 2 · Dolomites** | Europe · Italy | 178.1 km | 328 – 2,943 m | Bressanone → Feltre |
-| **Machame Route · Kilimanjaro** | Africa · Tanzania | 39.8 km | 1,825 – 5,862 m | Machame Gate → Uhuru Peak |
-| **JMT · John Muir Trail** | North America · United States | 337.0 km | 1,241 – 4,389 m | Yosemite Valley → Mount Whitney |
-| **Inca Trail · Machu Picchu** | South America · Peru | 35.9 km | 1,997 – 4,199 m | Sacred Valley → Machu Picchu |
-| **O Circuit · Torres del Paine** | South America · Chile | 92.9 km | 40 – 1,176 m | Full Paine circuit |
+Trail Atlas is a static, open-data atlas. Every documented trail gets an interactive map, an elevation profile, stage breakdowns, points of interest and calculated statistics. Everything is generated from OpenStreetMap geometry and public elevation models, and every figure can be traced back to its source.
 
-\* Distances, elevation gain/loss and elevation profiles are **calculated** from OpenStreetMap geometry and public digital elevation models — see [docs/data.md](docs/data.md). They are reproducible estimates, not official figures.
+---
 
-The World Explorer also lists iconic trails on the atlas roadmap (Pacific Crest Trail, Appalachian Trail, Te Araroa, Walker's Haute Route, Kungsleden, Laugavegur, Lycian Way, Everest Base Camp Trek, GR 10, Haute Randonnée Pyrénéenne) with links to their official pages and Wikipedia articles. Laugavegur and the Lycian Way are on the roadmap because their OpenStreetMap relations are currently too fragmented to compute a continuous, reliable line.
+## Trails
 
-## Features
+| Trail | Continent · Countries | Length | Ascent | High point | Stages · Variants |
+| --- | --- | ---: | ---: | ---: | :---: |
+| **GR 11 · Senda Pirenaica** | Europe · Spain, Andorra, France | 840.8 km | 38,690 m | 2,788 m | 37 · 15 |
+| **TMB · Tour du Mont Blanc** | Europe · France, Italy, Switzerland | 167.8 km | 9,130 m | 2,521 m | — · 7 |
+| **GR 20 · Corsica** | Europe · France | 184.2 km | 10,710 m | 2,567 m | — · 2 |
+| **Alta Via 1 · Dolomites** | Europe · Italy | 118.2 km | 6,450 m | 2,569 m | — |
+| **AV2 · Alta Via 2** | Europe · Italy | 178.1 km | 11,850 m | 2,943 m | — |
+| **Machame Route · Kilimanjaro** | Africa · Tanzania | 39.8 km | 5,000 m | 5,862 m | — |
+| **JMT · John Muir Trail** | North America · United States | 337.0 km | 13,090 m | 4,389 m | — |
+| **Inca Trail · Machu Picchu** | South America · Peru | 35.9 km | 2,250 m | 4,199 m | — |
+| **O Circuit · Torres del Paine** | South America · Chile | 92.9 km | 2,380 m | 1,176 m | — |
 
-- **World Explorer** — interactive world map with every documented route pinned, search and filters by continent, country, route type and distance.
-- **Route Explorer** — full-screen MapLibre map with a custom minimalist topographic style (hillshade, muted landcover, subtle labels), route geometry, alternative routes and variants.
-- **3D terrain** — tilt the map (`3D` control) to read the trail against real mountains and valleys; rotate with the on-map buttons, right-drag or two-finger twist; reset the view to flat north-up at any time.
-- **Stage Explorer (GR 11)** — 37 stages with distance, estimated time, ascent/descent, min/max elevation, calculated difficulty, refuges, villages, transport, passes, peaks and water sources; per-stage GPX download.
-- **Interactive elevation profile (D3)** — synchronised with the map: hover to move a marker along the trail and see distance, elevation and stage; click or pick a stage to zoom the chart.
-- **Statistics** — distance & ascent per stage, elevation distribution, regional split, highest/lowest points, method notes.
-- **Layer system** — main trail, variants, stages, refuges, accommodation, villages, peaks, passes, lakes, rivers, water sources, transport access and protected areas.
-- **Official & reference links** — every route lists official organisations, Wikipedia articles and the source OpenStreetMap relations (checked December 2026).
-- **Light & dark** — a calm topographic colour scheme in both modes; map styles, elevation profile and panels follow the active theme.
-- **Responsive** — dedicated mobile layout with bottom sheets, compact profile and touch controls.
-- **Open data** — every geometry/elevation source and licence is documented in the interface and in [docs/data.md](docs/data.md).
+*Distances, ascent and elevation profiles are calculated estimates, not official figures. Ten more iconic routes are listed on the atlas roadmap.*
 
-## Tech stack
+## What's inside
+
+- **Trail entry** — a guided carousel of documented routes, each framed on the map. Autoplay pauses on hover, focus, hidden tabs and reduced-motion preferences.
+- **World Explorer** — every route pinned on one map, with search and filters by continent, country, type and distance.
+- **Route Explorer** — a custom minimalist topographic style: hillshade, muted landcover, subtle labels, 3D terrain.
+- **Elevation profile** — built with D3 and synchronized with the map: hover to follow the trail, select a stage to zoom in.
+- **Stages and statistics** — distance, estimated time, ascent and descent per stage; elevation distribution, regional split, highest and lowest points.
+- **Layers** — main trail, variants, stages, refuges, villages, peaks, passes, water sources, transport and protected areas.
+- **Light and dark** — a neutral grayscale system where color is reserved for map data and infographics.
+- **Open data** — sources, licences and methods are documented in the interface and in [docs/data.md](docs/data.md).
+
+## Stack
 
 - [Next.js 16](https://nextjs.org) (App Router, static export) · React 19 · TypeScript
-- [Tailwind CSS v4](https://tailwindcss.com) + a small design-token layer
-- [MapLibre GL JS v6](https://maplibre.org) with terrain (raster-DEM hillshade and 3D terrain)
+- [Tailwind CSS v4](https://tailwindcss.com) with a small design-token layer
+- [MapLibre GL JS v6](https://maplibre.org) with raster-DEM hillshade and 3D terrain
 - [D3](https://d3js.org) (`d3-scale`, `d3-shape`) for the elevation profile
-- Self-hosted fonts: Instrument Serif + Inter
-
-Map data: [OpenFreeMap](https://openfreemap.org) vector tiles (OpenMapTiles schema, data © OpenStreetMap contributors, ODbL) and [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen terrarium).
+- Self-hosted fonts: Instrument Serif and Inter
+- No backend: the build outputs a static site to `out/`
 
 ## Getting started
 
-Requirements: Node.js 20+ and npm.
+Requires Node.js 20+ and npm.
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
-npm run build        # static export → ./out
+npm run dev     # http://localhost:3000
+npm run build   # static export to ./out
 npm run lint
 ```
 
-`predev` / `prebuild` copy MapLibre's self-contained worker bundle into `public/maplibre-gl-worker.mjs` (a workaround for the current Next.js/Turbopack worker URL issue, vercel/next.js#99674).
-
-## Deploy to Vercel from GitHub
-
-1. Create a repository on GitHub and push this folder:
-   ```bash
-   git init
-   git add .
-   git commit -m "Trail Atlas"
-   git branch -M main
-   git remote add origin https://github.com/<you>/trail-atlas.git
-   git push -u origin main
-   ```
-2. In [Vercel](https://vercel.com/new), import the repository. Framework preset: **Next.js**; build command `npm run build`; output directory `out` is detected automatically (`output: "export"`).
-3. Deploy — no environment variables or server config are required.
+`predev` and `prebuild` copy MapLibre's self-contained worker bundle into `public/maplibre-gl-worker.mjs`, a workaround for a Next.js/Turbopack worker URL issue (vercel/next.js#99674).
 
 ## Project structure
 
 ```
 src/
-  app/                 layout, page, global styles, icon
-  components/          AtlasApp (state), MapView (MapLibre + 3D), ProfilePanel (D3),
-                       WorldOverlay, panels (overview, stages, stats, POI, layers), Icons
-  lib/                 types, layers, map style, formatting, profile helpers, GPX export
+  app/                 layout, home, trail pages, about, robots, sitemap
+  components/          AtlasApp, MapView, ProfilePanel, EntryCarousel,
+                       WorldOverlay, panels, Icons
+  lib/                 types, map style, layers, formatting, profile helpers, GPX export
 public/
-  data/catalog.json    route catalog + roadmap entries
+  data/catalog.json    route catalog and roadmap
+  data/previews.json   simplified traces for the trail carousel
   data/routes/<slug>/  route.json, profile.json, pois.geojson
   fonts/               self-hosted woff2
-scripts/               open-data pipeline (Node ESM, no runtime deps)
+scripts/               open-data pipeline (Node ESM, no runtime dependencies)
 docs/data.md           sources, licences, methods, limitations
 ```
 
 ## Data pipeline
 
-All generated data lives in `public/data`. Raw OSM/JSON responses and intermediate files are re-downloadable and git-ignored.
+All published data lives in `public/data`. Raw responses and intermediate files are re-downloadable and not committed.
 
 ```bash
-npm run data:gr11:osm         # Overpass: GR 11 stage relations, variants, POIs        → data/raw
-npm run data:gr11:track       # stitch relations into continuous polylines            → data/intermediate
-npm run data:gr11:elevation   # OpenTopoData EU-DEM 25 m, 100 m sampling (GR 11)
-npm run data:gr11:build       # stats, profile, route.json, POIs
-npm run data:routes:osm       # Overpass: relations for the other routes
-npm run data:routes:elevation # stitch + sample elevations (EU-DEM / SRTM) + stats
-npm run data:catalog          # merge route summaries + roadmap into catalog.json
+npm run data:gr11:osm          # Overpass: GR 11 stage relations, variants, POIs
+npm run data:gr11:track        # stitch relations into continuous polylines
+npm run data:gr11:elevation    # OpenTopoData EU-DEM 25 m, sampled every 100 m
+npm run data:gr11:build        # stats, profile, route.json, POIs
+npm run data:routes:osm        # Overpass: relations for the other trails
+npm run data:routes:elevation  # stitch, sample elevations, compute stats
+npm run data:catalog           # build catalog.json and previews.json
 ```
 
-Editorial metadata, links and dataset choice per route live in [`scripts/routes.config.mjs`](scripts/routes.config.mjs). To add a route: add its OSM relation id to `scripts/fetch-extra-osm.mjs`, describe it in `routes.config.mjs`, run the fetch/build scripts and `build:catalog`.
+Editorial metadata, links and dataset choice per trail live in [`scripts/routes.config.mjs`](scripts/routes.config.mjs). To add a route: add its OSM relation id to `scripts/fetch-extra-osm.mjs`, describe it in `routes.config.mjs`, run the pipeline and rebuild.
 
-## Credits & licences
+## Deploy
 
-- Route geometry: © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/). The GR 11 stage relations follow the FEEC *Sender del Pirineu* E01–E37 numbering (reversed into the atlas west → east direction).
-- Elevations: EU-DEM v1.1 © European Union, Copernicus Land Monitoring Service (EEA); SRTM 90 m (NASA/USGS). Both obtained via [OpenTopoData](https://www.opentopodata.org).
-- Basemap tiles: OpenFreeMap / OpenMapTiles; terrain tiles: Mapzen / AWS.
-- External links (official bodies, Wikipedia) belong to their respective owners and are provided for reference only.
+Static export, no server runtime. On Vercel, import the repository with the **Next.js** preset; `out/` is detected automatically. Set `NEXT_PUBLIC_SITE_URL` to the production origin so canonical URLs, Open Graph tags, `robots.txt`, `sitemap.xml` and JSON-LD resolve correctly. No other environment variables are required.
 
-See [docs/data.md](docs/data.md) for full provenance, calculation methods and limitations.
+## Credits and licences
+
+- **Route geometry and POIs** — © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/).
+- **Elevation** — EU-DEM v1.1, Copernicus Land Monitoring Service (EEA); SRTM 90 m, NASA/USGS. Both via [OpenTopoData](https://www.opentopodata.org).
+- **Basemap** — [OpenFreeMap](https://openfreemap.org) / OpenMapTiles. **Terrain tiles** — Mapzen / AWS Terrain Tiles.
+- **External links** — official organisations and Wikipedia belong to their respective owners.
+
+Full provenance, calculation methods and limitations: [docs/data.md](docs/data.md).
+
+---
+
+Built and maintained by [Mikel Aramendia](https://mendiak.github.io/portfolio/). Independent project, no advertising or sponsored content. If it is useful to you, you can [buy me a coffee](https://buymeacoffee.com/mendiak).

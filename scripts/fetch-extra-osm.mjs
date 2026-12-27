@@ -31,12 +31,38 @@ export const EXTRA_RELATIONS = {
   8737224: "machame-main",
   // Alta Via 2 (Dolomites)
   404914: "av2-main",
+  // Everest Base Camp Trek (Nepal) — stage relations of superroute 1189003
+  20257603: "ebc-1-lukla-namche",
+  20257598: "ebc-2-namche-dingboche",
+  20257597: "ebc-3-dingboche-lobuche",
+  20257596: "ebc-4-lobuche-ebc",
+  // Annapurna Circuit (Nepal)
+  1187310: "annapurna-main",
+  // Kumano Kodo — Nakahechi (Japan), chained in walking order Takijiri → Nachi
+  17094646: "kumano-main",
+  17130940: "kumano-dainichi",
+  17097762: "kumano-yunomine",
+  17097854: "kumano-kokumotori",
+  17095001: "kumano-okumotori",
+  // New Zealand Great Walks
+  1385121: "milford-main",
+  1385139: "routeburn-main",
+  1385141: "kepler-main",
+  173345: "tongariro-main",
+  // Overland Track (Tasmania) — sections of superroute 1673569, in walking order
+  7765187: "overland-s1",
+  7765186: "overland-s2",
+  7765185: "overland-s3",
+  7765184: "overland-s4",
+  7765183: "overland-s5",
+  7765182: "overland-s6",
 };
 
 const ENDPOINTS = [
   "https://overpass.private.coffee/api/interpreter",
   "https://overpass-api.de/api/interpreter",
   "https://overpass.openstreetmap.fr/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const UA = "TrailAtlasData/0.2 (multi-route hiking atlas build script)";

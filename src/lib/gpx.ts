@@ -3,11 +3,19 @@ import type { ProfileData, RouteData, Stage } from "./types";
 const escapeXml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function buildGpx(routeName: string, tracks: { name: string; points: { lon: number; lat: number; ele: number }[] }[]): string {
+function elevationLabel(profile: ProfileData): string {
+  return /SRTM/i.test(profile.elevationSource) ? "SRTM 90 m (NASA/USGS)" : "EU-DEM v1.1 (25 m)";
+}
+
+function buildGpx(
+  routeName: string,
+  tracks: { name: string; points: { lon: number; lat: number; ele: number }[] }[],
+  dem: string,
+): string {
   const lines: string[] = [];
   lines.push('<?xml version="1.0" encoding="UTF-8"?>');
   lines.push('<gpx version="1.1" creator="Trail Atlas" xmlns="http://www.topografix.com/GPX/1/1">');
-  lines.push(`  <metadata><name>${escapeXml(routeName)}</name><desc>Calculated from OpenStreetMap geometry (ODbL) and EU-DEM v1.1 elevations. Not an official track.</desc></metadata>`);
+  lines.push(`  <metadata><name>${escapeXml(routeName)}</name><desc>Calculated from OpenStreetMap geometry (ODbL) and ${escapeXml(dem)} elevations. Not an official track.</desc></metadata>`);
   for (const trk of tracks) {
     lines.push("  <trk>");
     lines.push(`    <name>${escapeXml(trk.name)}</name>`);
@@ -59,10 +67,12 @@ export function downloadStageGpx(route: RouteData, profile: ProfileData, stage: 
     const p = profile.samples[bi];
     push(c[0], c[1], p ? p[1] : stage.avgElevationM);
   }
-  const gpx = buildGpx(`GR 11 — Stage ${stage.number}: ${stage.from} → ${stage.to}`, [
-    { name: `GR 11 Stage ${String(stage.number).padStart(2, "0")} · ${stage.from} → ${stage.to}`, points: pts },
-  ]);
-  download(`gr11-stage-${String(stage.number).padStart(2, "0")}-${slug(stage.from)}-${slug(stage.to)}.gpx`, gpx);
+  const label = `${route.shortName} — Stage ${String(stage.number).padStart(2, "0")} · ${stage.from} → ${stage.to}`;
+  const gpx = buildGpx(label, [{ name: label, points: pts }], elevationLabel(profile));
+  download(
+    `${route.slug}-stage-${String(stage.number).padStart(2, "0")}-${slug(stage.from) || "start"}-${slug(stage.to) || "end"}.gpx`,
+    gpx,
+  );
 }
 
 export function downloadRouteGpx(route: RouteData, profile: ProfileData) {
@@ -71,7 +81,10 @@ export function downloadRouteGpx(route: RouteData, profile: ProfileData) {
         const pts = profile.samples
           .filter((p) => p[2] === stage.number)
           .map((p) => ({ lon: p[3], lat: p[4], ele: p[1] }));
-        return { name: `GR 11 Stage ${String(stage.number).padStart(2, "0")} · ${stage.from} → ${stage.to}`, points: pts };
+        return {
+          name: `${route.shortName} · Stage ${String(stage.number).padStart(2, "0")} · ${stage.from} → ${stage.to}`,
+          points: pts,
+        };
       })
     : [
         {
@@ -79,7 +92,7 @@ export function downloadRouteGpx(route: RouteData, profile: ProfileData) {
           points: profile.samples.map((p) => ({ lon: p[3], lat: p[4], ele: p[1] })),
         },
       ];
-  const gpx = buildGpx(`${route.name} — Trail Atlas`, tracks);
+  const gpx = buildGpx(`${route.name} — Trail Atlas`, tracks, elevationLabel(profile));
   download(`${route.slug}-trail-atlas.gpx`, gpx);
 }
 
