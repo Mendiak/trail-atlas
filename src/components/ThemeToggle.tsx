@@ -22,7 +22,7 @@ export default function ThemeToggle() {
       onClick={() => toggleTheme()}
       aria-label="Switch between light and dark colour scheme"
       title="Light / dark"
-      className="ta-icon-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line-strong text-ink transition hover:bg-wash"
+      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line-strong text-ink transition hover:bg-wash md:h-8 md:w-8"
     >
       <svg className="ta-theme-sun" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
         <circle cx="10" cy="10" r="3.4" />

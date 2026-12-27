@@ -8,7 +8,7 @@ import {
   CATEGORY_LABELS, formatDuration, formatDurationShort, formatKm, formatSigned, subcategoryLabel,
 } from "@/lib/format";
 import {
-  IconArrowRight, IconChevronLeft, IconChevronRight, IconDownload, IconExternal, IconInfo,
+  IconArrowRight, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconExternal, IconInfo,
 } from "./Icons";
 
 // ----------------------------------------------------------------- shared UI
@@ -17,28 +17,50 @@ export function Eyebrow({ children, className = "" }: { children: React.ReactNod
   return <p className={`ta-eyebrow ${className}`}>{children}</p>;
 }
 
-export function StatGrid({
-  items,
-}: {
-  items: { label: string; value: string; sub?: string; accent?: "ascent" | "descent" }[];
-}) {
+export interface StatItem {
+  label: string;
+  value: string;
+  sub?: string;
+  /** Secondary figures sit in a quieter row under the three headline numbers. */
+  secondary?: boolean;
+}
+
+export function StatGrid({ items }: { items: StatItem[] }) {
+  const primary = items.filter((it) => !it.secondary);
+  const secondary = items.filter((it) => it.secondary);
   return (
-    <dl className="grid grid-cols-3 border-y border-line/80">
-      {items.map((it, i) => (
-        <div
-          key={it.label}
-          className={`py-2.5 ${i % 3 !== 0 ? "border-l border-line/70 pl-3" : ""} ${i >= 3 ? "border-t border-line/70" : ""} ${
-            i % 3 !== 2 ? "pr-2" : ""
-          }`}
-        >
-          <dt className="text-[9.5px] font-medium tracking-[0.09em] text-faint uppercase">{it.label}</dt>
-          <dd className="mt-1 text-[14px] leading-tight font-semibold tracking-[-0.015em] whitespace-nowrap text-ink tabular-nums">
-            {it.value}
-          </dd>
-          {it.sub && <div className="mt-0.5 text-[10px] text-faint">{it.sub}</div>}
-        </div>
-      ))}
-    </dl>
+    <div className="border-y border-line/80">
+      <dl className="grid grid-cols-3">
+        {primary.map((it, i) => (
+          <div
+            key={it.label}
+            className={`py-3 ${i > 0 ? "border-l border-line/70 pl-3.5" : ""} ${i < primary.length - 1 ? "pr-2" : ""}`}
+          >
+            <dt className="text-[11px] font-medium tracking-[0.08em] text-faint uppercase">{it.label}</dt>
+            <dd className="mt-1.5 text-[17px] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-ink tabular-nums">
+              {it.value}
+            </dd>
+            {it.sub && <div className="mt-1.5 text-[11px] text-faint">{it.sub}</div>}
+          </div>
+        ))}
+      </dl>
+      {secondary.length > 0 && (
+        <dl className="grid grid-cols-3 border-t border-line/70">
+          {secondary.map((it, i) => (
+            <div
+              key={it.label}
+              className={`py-2 ${i > 0 ? "border-l border-line/70 pl-3.5" : ""} ${i < secondary.length - 1 ? "pr-2" : ""}`}
+            >
+              <dt className="text-[11px] text-faint">{it.label}</dt>
+              <dd className="mt-0.5 text-[13px] leading-tight font-medium whitespace-nowrap text-muted tabular-nums">
+                {it.value}
+                {it.sub ? <span className="text-faint"> · {it.sub}</span> : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 
@@ -57,7 +79,7 @@ export function DifficultyDots({ level }: { level: number }) {
 
 export function DataNote({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex gap-2 rounded-lg border border-line bg-wash px-3 py-2.5 text-[11.5px] leading-relaxed text-muted">
+    <div className="flex gap-2 rounded-lg border border-line bg-wash px-3 py-2.5 text-[12px] leading-relaxed text-muted">
       <IconInfo size={13} className="mt-0.5 shrink-0 text-faint" />
       <div>{children}</div>
     </div>
@@ -110,22 +132,22 @@ export function RouteOverviewContent({
           </>
         ) : null}
       </h2>
-      <p className="mt-1 text-[11.5px] text-faint">
+      <p className="mt-1 text-[12px] text-faint">
         {route.countries.join(", ")}
         {route.direction ? ` · ${route.direction}` : ""}
       </p>
-      {route.countryNote && <p className="mt-1 text-[10.5px] leading-relaxed text-faint">{route.countryNote}</p>}
-      <p className="mt-3 text-[13px] leading-[1.6] text-muted">{route.description}</p>
+      {route.countryNote && <p className="mt-1 text-[11px] leading-relaxed text-faint">{route.countryNote}</p>}
+      <p className="mt-3.5 text-[14px] leading-[1.6] text-muted">{route.description}</p>
 
       <div className="mt-4">
         <StatGrid
           items={[
-            { label: "Distance", value: formatKm(route.distanceM), sub: "calculated" },
-            { label: "Ascent", value: `+${route.ascentM.toLocaleString("en-US")} m`, sub: "calculated", accent: "ascent" },
-            { label: "Descent", value: `−${route.descentM.toLocaleString("en-US")} m`, sub: "calculated", accent: "descent" },
+            { label: "Distance", value: formatKm(route.distanceM), sub: route.stageCount > 0 ? `${route.stageCount} stages` : undefined },
+            { label: "Ascent", value: `+${route.ascentM.toLocaleString("en-US")} m` },
             { label: "High point", value: `${route.maxElevationM.toLocaleString("en-US")} m`, sub: highSub },
-            { label: "Low point", value: `${route.minElevationM.toLocaleString("en-US")} m`, sub: lowSub },
-            { label: "Avg elevation", value: `${route.avgElevationM.toLocaleString("en-US")} m`, sub: "calculated" },
+            { label: "Descent", value: `−${route.descentM.toLocaleString("en-US")} m`, secondary: true },
+            { label: "Low point", value: `${route.minElevationM.toLocaleString("en-US")} m`, sub: lowSub, secondary: true },
+            { label: "Avg elevation", value: `${route.avgElevationM.toLocaleString("en-US")} m`, secondary: true },
           ]}
         />
       </div>
@@ -139,7 +161,7 @@ export function RouteOverviewContent({
           <button
             type="button"
             onClick={onDownloadGpx}
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-ink"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-ink"
             title="Download the complete route as GPX"
           >
             <IconDownload size={14} />
@@ -164,97 +186,113 @@ export function RouteOverviewContent({
         {route.stats.byRegion.length > 0 ? (
           <ol className="mt-2 space-y-1.5">
             {route.stats.byRegion.map((r, i) => (
-              <li key={r.region} className="flex items-center gap-2.5 text-[12.5px] text-ink">
-                <span className="w-3 shrink-0 text-[10px] text-faint tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+              <li key={r.region} className="flex items-center gap-2.5 text-[13px] text-ink">
+                <span className="w-4 shrink-0 text-[11px] text-faint tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                 <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                <span className="shrink-0 text-[11.5px] text-faint tabular-nums">{formatKm(r.distanceM)}</span>
+                <span className="shrink-0 text-[12px] text-faint tabular-nums">{formatKm(r.distanceM)}</span>
               </li>
             ))}
           </ol>
         ) : (
-          <p className="mt-2 text-[12.5px] leading-relaxed text-ink">{route.regions.join(" · ")}</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-ink">{route.regions.join(" · ")}</p>
         )}
       </section>
 
-      {hasVariants && (
-        <section className="mt-5">
-          <div className="flex items-baseline justify-between">
-            <Eyebrow>Alternative routes</Eyebrow>
-            <span className="text-[10.5px] text-faint">{route.variantCount} variants · OSM</span>
-          </div>
-          <ul className="mt-1 divide-y divide-line/70">
-            {variants.map((v) => (
-              <li key={v.id} className="py-2.5 first:pt-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[12px] leading-snug font-medium text-ink">{v.name}</span>
-                  <span className="shrink-0 text-[10px] text-faint tabular-nums">{v.ref}</span>
-                </div>
-                <div className="mt-0.5 text-[10.5px] text-faint">
-                  {v.from && v.to ? `${v.from} → ${v.to} · ` : ""}
-                  {formatKm(v.lengthM)} by geometry
-                  {v.uncoveredLengthM > 100 ? ` (+${formatKm(v.uncoveredLengthM, 0)} unmapped segments not drawn)` : ""}
-                </div>
-              </li>
-            ))}
-          </ul>
-          {route.variants.length > 5 && (
-            <button
-              type="button"
-              onClick={() => setShowAllVariants((v) => !v)}
-              className="mt-2 text-[11.5px] font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
-            >
-              {showAllVariants ? "Show fewer variants" : `Show all ${route.variants.length} variants`}
-            </button>
-          )}
-        </section>
-      )}
+      {/* Secondary material stays one click away so the first screen stays calm. */}
+      <details className="group mt-5 border-t border-line pt-1">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2 text-[12.5px] font-medium text-ink [&::-webkit-details-marker]:hidden">
+          <span className="ta-eyebrow">Sources, links &amp; variants</span>
+          <span className="flex items-center gap-1.5 text-[11px] text-faint">
+            {[
+              hasVariants ? `${route.variants.length} variants` : null,
+              route.links.length > 0 ? `${route.links.length} links` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            <IconChevronDown size={14} className="transition group-open:rotate-180" />
+          </span>
+        </summary>
 
-      {route.links.length > 0 && (
-        <section className="mt-5">
-          <Eyebrow>Official &amp; reference links</Eyebrow>
-          <ul className="mt-2 divide-y divide-line/70 border-y border-line/80">
-            {route.links.map((l) => (
-              <li key={l.url}>
-                <a href={l.url} target="_blank" rel="noreferrer" className="group flex items-center gap-2.5 py-2">
-                  <span className="w-[58px] shrink-0 rounded border border-line px-1 py-px text-center text-[9px] font-semibold tracking-[0.07em] text-faint uppercase">
-                    {LINK_KIND_LABEL[l.kind] ?? l.kind}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-[12px] text-ink underline decoration-line-strong underline-offset-[3px] group-hover:decoration-ink">
-                    {l.label}
-                  </span>
-                  <IconExternal size={12} className="shrink-0 text-faint group-hover:text-ink" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="mt-5">
-        <Eyebrow>Data &amp; provenance</Eyebrow>
-        <ul className="mt-2 space-y-1.5">
-          {route.sources.map((s) => (
-            <li key={s.url} className="text-[11.5px] leading-snug">
-              <a
-                href={s.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-start gap-1 text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink"
+        {hasVariants && (
+          <section className="mt-2">
+            <div className="flex items-baseline justify-between">
+              <Eyebrow>Alternative routes</Eyebrow>
+              <span className="text-[11px] text-faint">{route.variantCount} variants · OSM</span>
+            </div>
+            <ul className="mt-1 divide-y divide-line/70">
+              {variants.map((v) => (
+                <li key={v.id} className="py-2.5 first:pt-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-[13px] leading-snug font-medium text-ink">{v.name}</span>
+                    <span className="shrink-0 text-[11px] text-faint tabular-nums">{v.ref}</span>
+                  </div>
+                  <div className="mt-0.5 text-[11px] leading-relaxed text-faint">
+                    {v.from && v.to ? `${v.from} → ${v.to} · ` : ""}
+                    {formatKm(v.lengthM)} by geometry
+                    {v.uncoveredLengthM > 100 ? ` (+${formatKm(v.uncoveredLengthM, 0)} unmapped segments not drawn)` : ""}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {route.variants.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setShowAllVariants((v) => !v)}
+                className="mt-2 text-[12.5px] font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
               >
-                {s.name}
-                <IconExternal size={11} className="mt-[3px] shrink-0 text-faint" />
-              </a>
-              <span className="block text-[10.5px] text-faint">
-                {s.license} · accessed {s.accessed}
-              </span>
-            </li>
-          ))}
-        </ul>
-        {route.stageNumberingNote && (
-          <p className="mt-2.5 text-[10.5px] leading-relaxed text-faint">{route.stageNumberingNote}</p>
+                {showAllVariants ? "Show fewer variants" : `Show all ${route.variants.length} variants`}
+              </button>
+            )}
+          </section>
         )}
-        <p className="mt-1.5 text-[10.5px] text-faint">Last verified {route.lastVerified}</p>
-      </section>
+
+        {route.links.length > 0 && (
+          <section className="mt-5">
+            <Eyebrow>Official &amp; reference links</Eyebrow>
+            <ul className="mt-2 divide-y divide-line/70 border-y border-line/80">
+              {route.links.map((l) => (
+                <li key={l.url}>
+                  <a href={l.url} target="_blank" rel="noreferrer" className="group/link flex items-center gap-2.5 py-2.5">
+                    <span className="w-[60px] shrink-0 rounded border border-line px-1 py-0.5 text-center text-[11px] font-medium tracking-[0.04em] text-faint uppercase">
+                      {LINK_KIND_LABEL[l.kind] ?? l.kind}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] text-ink underline decoration-line-strong underline-offset-[3px] group-hover/link:decoration-ink">
+                      {l.label}
+                    </span>
+                    <IconExternal size={12} className="shrink-0 text-faint group-hover/link:text-ink" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="mt-5">
+          <Eyebrow>Data &amp; provenance</Eyebrow>
+          <ul className="mt-2 space-y-2">
+            {route.sources.map((s) => (
+              <li key={s.url} className="text-[12.5px] leading-snug">
+                <a
+                  href={s.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-start gap-1 text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink"
+                >
+                  {s.name}
+                  <IconExternal size={11} className="mt-[3px] shrink-0 text-faint" />
+                </a>
+                <span className="block text-[11px] text-faint">
+                  {s.license} · accessed {s.accessed}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {route.stageNumberingNote && (
+            <p className="mt-2.5 text-[11px] leading-relaxed text-faint">{route.stageNumberingNote}</p>
+          )}
+          <p className="mt-1.5 text-[11px] text-faint">Last verified {route.lastVerified}</p>
+        </section>
+      </details>
     </div>
   );
 }
@@ -273,7 +311,7 @@ export function StagesListContent({
   const { route } = data;
   return (
     <div className="px-3 pt-3 pb-6">
-      <p className="px-2 pb-2 text-[10.5px] leading-relaxed text-faint">
+      <p className="px-2 pb-2 text-[11px] leading-relaxed text-faint">
         Numbered west → east from Cabo de Higuer. Official FEEC stage codes shown alongside.
       </p>
       <ul className="space-y-1">
@@ -284,7 +322,7 @@ export function StagesListContent({
             <li key={s.number}>
               {showRegion && (
                 <div className="flex items-center gap-2 px-2 pt-3 pb-1.5">
-                  <span className="text-[9.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+                  <span className="text-[11px] font-semibold tracking-[0.12em] text-faint uppercase">
                     {s.regionLabel}
                   </span>
                   <span className="h-px flex-1 bg-line" />
@@ -306,10 +344,10 @@ export function StagesListContent({
                   {s.number}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] leading-snug font-medium text-ink">
+                  <span className="block truncate text-[13px] leading-snug font-medium text-ink">
                     {s.from} <span className="text-faint">→</span> {s.to}
                   </span>
-                  <span className="mt-0.5 block text-[10.5px] text-faint">
+                  <span className="mt-0.5 block text-[11px] text-faint">
                     {s.officialCode} · {formatKm(s.distanceM)} · {formatSigned(s.ascentM)}
                   </span>
                 </span>
@@ -370,7 +408,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
       <h2 className="mt-1.5 font-serif text-[27px] leading-tight text-ink">
         {route.shortName} <span className="italic">in numbers</span>
       </h2>
-      <p className="mt-2 text-[12px] leading-relaxed text-muted">
+      <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
         Every value below is calculated from the mapped route geometry and {demShort} elevations. Treat them as
         reproducible estimates, not official figures.
       </p>
@@ -379,8 +417,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
         <StatGrid
           items={[
             { label: "Distance", value: formatKm(totalKm), sub: route.stageCount > 0 ? `${route.stageCount} stages` : "single route" },
-            { label: "Total ascent", value: `+${totalAsc.toLocaleString("en-US")} m`, sub: "500 m smoothing", accent: "ascent" },
-            { label: "Total descent", value: `−${route.descentM.toLocaleString("en-US")} m`, sub: "500 m smoothing", accent: "descent" },
+            { label: "Total ascent", value: `+${totalAsc.toLocaleString("en-US")} m` },
             {
               label: "Highest point",
               value: `${route.maxElevationM.toLocaleString("en-US")} m`,
@@ -389,8 +426,9 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
                   ? `stage ${route.highestPoint.stage} · km ${Math.round(route.highestPoint.distM / 1000)}`
                   : `km ${Math.round(route.highestPoint.distM / 1000)}`,
             },
-            { label: "Lowest point", value: `${route.minElevationM.toLocaleString("en-US")} m`, sub: `km ${Math.round(route.lowestPoint.distM / 1000)}` },
-            { label: "Average elevation", value: `${route.avgElevationM.toLocaleString("en-US")} m`, sub: "of route samples" },
+            { label: "Total descent", value: `−${route.descentM.toLocaleString("en-US")} m`, secondary: true },
+            { label: "Lowest point", value: `${route.minElevationM.toLocaleString("en-US")} m`, sub: `km ${Math.round(route.lowestPoint.distM / 1000)}`, secondary: true },
+            { label: "Average elevation", value: `${route.avgElevationM.toLocaleString("en-US")} m`, secondary: true },
           ]}
         />
       </div>
@@ -400,7 +438,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
       <section className="mt-6">
         <div className="flex items-baseline justify-between">
           <Eyebrow>Distance by stage</Eyebrow>
-          <span className="text-[10.5px] text-faint">km · bar height scaled to max {Math.round(maxDist / 100) / 10} km</span>
+          <span className="text-[11px] text-faint">km · bar height scaled to max {Math.round(maxDist / 100) / 10} km</span>
         </div>
         <div className="mt-2.5 flex h-[74px] items-end gap-[3px]" role="img" aria-label="Bar chart of distance by stage">
           {route.stats.distanceByStage.map((d) => (
@@ -414,7 +452,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
             />
           ))}
         </div>
-        <div className="mt-1 flex justify-between text-[9.5px] text-faint tabular-nums">
+        <div className="mt-1 flex justify-between text-[11px] text-faint tabular-nums">
           <span>1</span>
           <span>{route.stageCount}</span>
         </div>
@@ -423,7 +461,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
       <section className="mt-5">
         <div className="flex items-baseline justify-between">
           <Eyebrow>Elevation gain by stage</Eyebrow>
-          <span className="text-[10.5px] text-faint">metres · max {maxAsc.toLocaleString("en-US")} m</span>
+          <span className="text-[11px] text-faint">metres · max {maxAsc.toLocaleString("en-US")} m</span>
         </div>
         <div className="mt-2.5 flex h-[74px] items-end gap-[3px]" role="img" aria-label="Bar chart of elevation gain by stage">
           {route.stats.ascentByStage.map((d) => (
@@ -437,7 +475,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
             />
           ))}
         </div>
-        <div className="mt-1 flex justify-between text-[9.5px] text-faint tabular-nums">
+        <div className="mt-1 flex justify-between text-[11px] text-faint tabular-nums">
           <span>1</span>
           <span>{route.stageCount}</span>
         </div>
@@ -462,7 +500,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[10.5px] text-faint">
+        <p className="mt-2 text-[11px] text-faint">
           Share of the {profile.samples.length.toLocaleString("en-US")} route samples (every 100 m) at or above each
           elevation.
         </p>
@@ -476,7 +514,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
           {route.stats.byRegion.map((r) => (
             <li key={r.region}>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[12.5px] font-medium text-ink">{r.label}</span>
+                <span className="text-[13px] font-medium text-ink">{r.label}</span>
                 <span className="shrink-0 text-[11px] text-faint tabular-nums">
                   {formatKm(r.distanceM)} · +{r.ascentM.toLocaleString("en-US")} m
                 </span>
@@ -492,7 +530,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
             </li>
           ))}
         </ul>
-        <div className="mt-2 flex gap-4 text-[10.5px] text-faint">
+        <div className="mt-2 flex gap-4 text-[11px] text-faint">
           <span className="flex items-center gap-1.5"><span className="h-1.5 w-3 rounded-full bg-trail" /> distance</span>
           <span className="flex items-center gap-1.5"><span className="h-1.5 w-3 rounded-full bg-accent" /> ascent</span>
           <span className="ml-auto">bars scaled per measure</span>
@@ -502,7 +540,7 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
 
       <section className="mt-6">
         <Eyebrow>Method & limits</Eyebrow>
-        <ul className="mt-2 list-disc space-y-1.5 pl-4 text-[11.5px] leading-relaxed text-muted">
+        <ul className="mt-2 list-disc space-y-1.5 pl-4 text-[12px] leading-relaxed text-muted">
           <li>Distances come from the OpenStreetMap route geometry (ODbL), assembled from its mapped route relations.</li>
           <li>Elevations are sampled every 100 m from {demShort} and smoothed with a 500 m moving average before summing ascent and descent.</li>
           <li>DEM smoothing and 100 m sampling can under- or over-estimate steep, rocky terrain; figures are indicative.</li>
@@ -548,8 +586,8 @@ function PoiRow({
       >
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: def?.color ?? "var(--ui-muted)" }} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12px] leading-snug text-ink">{p.name}</span>
-          <span className="block text-[10px] text-faint">{subcategoryLabel(p.subcategory) || CATEGORY_LABELS[p.category]}</span>
+          <span className="block truncate text-[12.5px] leading-snug text-ink">{p.name}</span>
+          <span className="block text-[11px] text-faint">{subcategoryLabel(p.subcategory) || CATEGORY_LABELS[p.category]}</span>
         </span>
         <span className="shrink-0 text-[11px] text-faint tabular-nums">{right}</span>
         <IconChevronRight size={13} className="shrink-0 text-faint transition group-hover:text-ink" />
@@ -621,15 +659,15 @@ export function StageDetailContent({
       <h2 className="mt-2 font-serif text-[25px] leading-[1.08] tracking-[-0.005em] text-ink">
         {stage.from} <span className="text-accent italic">→</span> {stage.to}
       </h2>
-      <p className="mt-1.5 text-[11.5px] text-faint">{stage.regionLabel}</p>
+      <p className="mt-1.5 text-[12px] text-faint">{stage.regionLabel}</p>
 
       <div className="mt-3.5">
         <StatGrid
           items={[
             { label: "Distance", value: formatKm(stage.distanceM) },
             { label: "Est. time", value: formatDurationShort(stage.estimatedMinutes), sub: "Naismith" },
-            { label: "Ascent", value: formatSigned(stage.ascentM), accent: "ascent" },
-            { label: "Descent", value: formatSigned(stage.descentM, "−"), accent: "descent" },
+            { label: "Ascent", value: formatSigned(stage.ascentM) },
+            { label: "Descent", value: formatSigned(stage.descentM, "−") },
             { label: "Min elevation", value: `${stage.minElevationM.toLocaleString("en-US")} m` },
             { label: "Max elevation", value: `${stage.maxElevationM.toLocaleString("en-US")} m` },
           ]}
@@ -638,12 +676,12 @@ export function StageDetailContent({
 
       <div className="mt-3 flex items-center justify-between gap-3 border-y border-line/80 py-2.5">
         <div>
-          <div className="text-[9.5px] font-medium tracking-[0.09em] text-faint uppercase">Difficulty · calculated</div>
-          <div className="mt-0.5 text-[12.5px] font-medium text-ink">{stage.difficulty.label}</div>
+          <div className="text-[11px] font-medium tracking-[0.09em] text-faint uppercase">Difficulty · calculated</div>
+          <div className="mt-0.5 text-[13px] font-medium text-ink">{stage.difficulty.label}</div>
         </div>
         <DifficultyDots level={stage.difficulty.level} />
       </div>
-      <p className="mt-1.5 text-[10.5px] leading-relaxed text-faint">
+      <p className="mt-1.5 text-[11px] leading-relaxed text-faint">
         {formatDuration(stage.estimatedMinutes)} at a steady pace — {stage.difficulty.basis.replace("calculated: ", "")}. No official difficulty grading exists for these stages.
       </p>
 
@@ -675,7 +713,7 @@ export function StageDetailContent({
         <section className="mt-4">
           <div className="flex items-baseline justify-between">
             <Eyebrow>Mountain passes</Eyebrow>
-            <span className="text-[10px] text-faint">{groups.passes.length} within 2.5 km</span>
+            <span className="text-[11px] text-faint">{groups.passes.length} within 2.5 km</span>
           </div>
           <ul className="-mx-2 mt-1.5 space-y-0.5">
             {groups.passes.slice(0, 6).map((f) => (
@@ -689,7 +727,7 @@ export function StageDetailContent({
         <section className="mt-4">
           <div className="flex items-baseline justify-between">
             <Eyebrow>Summits nearby</Eyebrow>
-            <span className="text-[10px] text-faint">{groups.peaks.length} within 2.5 km</span>
+            <span className="text-[11px] text-faint">{groups.peaks.length} within 2.5 km</span>
           </div>
           <ul className="-mx-2 mt-1.5 space-y-0.5">
             {peaksShown.map((f) => (
@@ -722,7 +760,7 @@ export function StageDetailContent({
             ))}
           </ul>
           {groups.water.length > 5 && (
-            <p className="mt-1 px-2 text-[10.5px] text-faint">
+            <p className="mt-1 px-2 text-[11px] text-faint">
               + {groups.water.length - 5} more water sources on this stage — enable the layer to see them on the map.
             </p>
           )}
@@ -749,7 +787,7 @@ export function StageDetailContent({
           <IconChevronRight size={14} />
         </button>
       </div>
-      <p className="mt-2.5 text-[10px] leading-relaxed text-faint">
+      <p className="mt-2.5 text-[11px] leading-relaxed text-faint">
         Distances and elevation change calculated from OpenStreetMap geometry (relation {stage.officialCode}) and
         EU-DEM 25 m.
       </p>
@@ -791,7 +829,7 @@ export function PoiDetailContent({
   return (
     <div className="px-5 pt-5 pb-6">
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-faint uppercase">
+        <span className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-faint uppercase">
           <span className="h-2 w-2 rounded-full" style={{ background: def?.color ?? "var(--ui-muted)" }} />
           {CATEGORY_LABELS[poi.category] ?? poi.category}
         </span>
@@ -801,13 +839,13 @@ export function PoiDetailContent({
       </div>
 
       <h2 className="mt-2 font-serif text-[27px] leading-[1.08] tracking-[-0.005em] text-ink">{poi.name}</h2>
-      <p className="mt-1.5 text-[11.5px] text-faint">
+      <p className="mt-1.5 text-[12px] text-faint">
         {subcategoryLabel(poi.subcategory)}
         {poi.elevationM != null ? ` · ${poi.elevationM.toLocaleString("en-US")} m` : ""}
       </p>
 
       <div className="mt-3.5 border-y border-line/80 py-3">
-        <div className="text-[11.5px] leading-relaxed text-muted">
+        <div className="text-[12px] leading-relaxed text-muted">
           Located on <span className="font-medium text-ink">stage {poi.stage}</span> of the GR 11, at kilometre{" "}
           <span className="font-medium text-ink tabular-nums">{kmAlong}</span> of the route
           {poi.offsetM > 30 ? (
@@ -826,7 +864,7 @@ export function PoiDetailContent({
 
       {poi.description && <p className="mt-3.5 text-[13px] leading-relaxed text-muted">{poi.description}</p>}
 
-      <dl className="mt-4 divide-y divide-line/70 border-y border-line/70 text-[12px]">
+      <dl className="mt-4 divide-y divide-line/70 border-y border-line/70 text-[12.5px]">
         {rows
           .filter(([, v]) => v)
           .map(([k, v]) => (
@@ -837,7 +875,7 @@ export function PoiDetailContent({
           ))}
       </dl>
 
-      <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
+      <p className="mt-3 text-[11px] leading-relaxed text-faint">
         Point of interest compiled from OpenStreetMap contributors (ODbL). Elevation shown from the OSM tag when
         available; position along the route is computed against the GR 11 geometry.
       </p>
@@ -845,17 +883,17 @@ export function PoiDetailContent({
       {(wikiUrl || wikidataUrl || osmUrl) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {wikiUrl && (
-            <a href={wikiUrl} target="_blank" rel="noreferrer" className="ta-btn-ghost text-[11.5px]">
+            <a href={wikiUrl} target="_blank" rel="noreferrer" className="ta-btn-ghost text-[12px]">
               Wikipedia <IconExternal size={12} />
             </a>
           )}
           {wikidataUrl && (
-            <a href={wikidataUrl} target="_blank" rel="noreferrer" className="ta-btn-ghost text-[11.5px]">
+            <a href={wikidataUrl} target="_blank" rel="noreferrer" className="ta-btn-ghost text-[12px]">
               Wikidata <IconExternal size={12} />
             </a>
           )}
           {osmUrl && (
-            <a href={osmUrl} target="_blank" rel="noreferrer" className="ta-btn-ghost text-[11.5px]">
+            <a href={osmUrl} target="_blank" rel="noreferrer" className="ta-btn-ghost text-[12px]">
               OpenStreetMap <IconExternal size={12} />
             </a>
           )}
@@ -906,7 +944,7 @@ export function LayersContent({
     return (
       <div className="px-4 pb-4 pt-4">
         <Eyebrow>Map layers</Eyebrow>
-        <p className="mt-2 text-[12px] leading-relaxed text-muted">
+        <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
           Route, elevation and satellite layers are available for this trail. Thematic points of interest have only
           been compiled for the GR 11 so far.
         </p>
@@ -918,13 +956,13 @@ export function LayersContent({
     <div className="px-4 pt-4 pb-4">
       <div className="flex items-baseline justify-between px-1">
         <Eyebrow>Map layers</Eyebrow>
-        <span className="text-[10.5px] text-faint">{data.route.shortName} corridor</span>
+        <span className="text-[11px] text-faint">{data.route.shortName} corridor</span>
       </div>
       <div className="mt-2 space-y-4">
         {groups.map(({ name: g, defs }) => (
           <section key={g}>
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-[10px] font-semibold tracking-[0.11em] text-faint uppercase">{g}</h3>
+              <h3 className="text-[11px] font-semibold tracking-[0.11em] text-faint uppercase">{g}</h3>
               {onSetGroup && (
                 <button
                   type="button"
@@ -932,7 +970,7 @@ export function LayersContent({
                     const anyOn = defs.some((l) => layers[l.id]);
                     onSetGroup(g, !anyOn);
                   }}
-                  className="text-[10.5px] font-medium text-muted underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-ink"
+                  className="text-[11px] font-medium text-muted underline decoration-line-strong underline-offset-2 hover:text-ink hover:decoration-ink"
                 >
                   {defs.some((l) => layers[l.id]) ? "Hide all" : "Show all"}
                 </button>
@@ -944,8 +982,8 @@ export function LayersContent({
                   <label className="flex cursor-pointer items-center justify-between gap-3 rounded-md px-1 py-[7px] transition hover:bg-wash">
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: l.color }} />
-                      <span className="truncate text-[12.5px] text-ink">{l.label}</span>
-                      <span className="shrink-0 text-[10.5px] text-faint tabular-nums">{countFor(l.id)}</span>
+                      <span className="truncate text-[13px] text-ink">{l.label}</span>
+                      <span className="shrink-0 text-[11px] text-faint tabular-nums">{countFor(l.id)}</span>
                     </span>
                     <span className="relative inline-flex h-[18px] w-[32px] shrink-0 items-center">
                       <input

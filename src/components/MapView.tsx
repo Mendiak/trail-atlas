@@ -37,6 +37,8 @@ interface MapViewProps {
   onResetView: () => void;
   showZoomControls: boolean;
   theme: MapTheme;
+  terrainOn: boolean;
+  onTerrainChange: (on: boolean) => void;
 }
 
 interface TooltipState {
@@ -91,6 +93,8 @@ export default function MapView({
   onResetView,
   showZoomControls,
   theme,
+  terrainOn,
+  onTerrainChange,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
@@ -101,10 +105,8 @@ export default function MapView({
   // Bumped every time the style (basemap + glyphs) finishes loading, including
   // after a light/dark swap, so the data layers can be re-added on top of it.
   const [styleEpoch, setStyleEpoch] = useState(0);
-  const [terrainOn, setTerrainOn] = useState(false);
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
   const hoverThrottle = useRef(0);
-  const terrainOnRef = useRef(false);
   const themeRef = useRef<MapTheme>(theme);
   const appliedThemeRef = useRef<MapTheme>(theme);
   const pal = MAP_DATA[theme];
@@ -790,8 +792,7 @@ export default function MapView({
     const map = mapRef.current;
     if (!map) return;
     const next = !terrainOn;
-    terrainOnRef.current = next;
-    setTerrainOn(next);
+    onTerrainChange(next);
     if (next) {
       map.easeTo({ pitch: 56, duration: 1500, essential: true });
     } else {
@@ -857,6 +858,7 @@ export default function MapView({
       return;
     }
     if (!data) return;
+    // Resetting the view (parent clears terrainOn) returns to flat, north-up.
     if (fitRequest.kind === "route") {
       const [w, s, e, n] = data.route.bbox;
       const compact = window.innerWidth < 1100;
@@ -933,56 +935,36 @@ export default function MapView({
           className="absolute top-[68px] z-20 flex flex-col gap-1.5"
           style={{ right: "var(--ta-right-inset, 12px)" }}
         >
-          <button
-            type="button"
-            onClick={() => mapRef.current?.zoomIn()}
-            aria-label="Zoom in"
-            className="ta-btn-square"
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
-              <path d="M7 2v10M2 7h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={() => mapRef.current?.zoomOut()}
-            aria-label="Zoom out"
-            className="ta-btn-square"
-          >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
-              <path d="M2 7h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </button>
-          <div className="flex gap-1.5">
+          {/* Zoom: one joined control */}
+          <div className="flex flex-col overflow-hidden rounded-md border border-line-strong bg-card">
             <button
               type="button"
-              onClick={() => rotateBy(-30)}
-              aria-label="Rotate map left"
-              title="Rotate left (or right-drag / two-finger twist on the map)"
-              className="ta-btn-square"
+              onClick={() => mapRef.current?.zoomIn()}
+              aria-label="Zoom in"
+              title="Zoom in"
+              className="ta-mapctl"
             >
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden>
-                <path d="M3.2 6.2A5.6 5.6 0 1 1 3 9.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                <path d="M2.8 2.8v3.6h3.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+                <path d="M7 2v10M2 7h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </button>
             <button
               type="button"
-              onClick={() => rotateBy(30)}
-              aria-label="Rotate map right"
-              title="Rotate right (or right-drag / two-finger twist on the map)"
-              className="ta-btn-square"
+              onClick={() => mapRef.current?.zoomOut()}
+              aria-label="Zoom out"
+              title="Zoom out"
+              className="ta-mapctl border-t border-line"
             >
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden>
-                <path d="M12.8 6.2A5.6 5.6 0 1 0 13 9.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                <path d="M13.2 2.8v3.6H9.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
+                <path d="M2 7h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
               </svg>
             </button>
           </div>
+          {/* Reset: flat, north-up, whole route (rotation is on right-drag / pinch) */}
           <button
             type="button"
             onClick={onResetView}
-            aria-label="Reset view"
+            aria-label="Reset view to the whole route, flat and north up"
             title="Reset view — flat, north up, full route"
             className="ta-btn-square"
           >
@@ -996,12 +978,42 @@ export default function MapView({
             aria-label={terrainOn ? "Switch to flat 2D map" : "Tilt the map into 3D terrain"}
             aria-pressed={terrainOn}
             title={terrainOn ? "Back to flat map" : "3D terrain — see the mountains and valleys"}
-            className={`ta-btn-square text-[10.5px] font-semibold tracking-[0.03em] ${
+            className={`ta-btn-square text-[11px] font-semibold tracking-[0.03em] ${
               terrainOn ? "!border-trail !bg-trail !text-on-ink" : ""
             }`}
           >
             3D
           </button>
+          {/* Orbit controls: only needed once the terrain is tilted, to look
+              behind ridges that hide parts of the route. */}
+          {terrainOn && (
+            <div className="flex flex-col overflow-hidden rounded-md border border-line-strong bg-card">
+              <button
+                type="button"
+                onClick={() => rotateBy(-30)}
+                aria-label="Rotate map left"
+                title="Rotate left"
+                className="ta-mapctl"
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden>
+                  <path d="M3.2 6.2A5.6 5.6 0 1 1 3 9.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M2.8 2.8v3.6h3.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => rotateBy(30)}
+                aria-label="Rotate map right"
+                title="Rotate right"
+                className="ta-mapctl border-t border-line"
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden>
+                  <path d="M12.8 6.2A5.6 5.6 0 1 0 13 9.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  <path d="M13.2 2.8v3.6H9.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

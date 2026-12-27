@@ -243,7 +243,7 @@ export default function ProfilePanel({
               <span className="truncate">
                 Stage {stage.number} · {formatKm(stage.startDistM)} → {formatKm(stage.endDistM)}
               </span>
-              <span className="shrink-0 rounded-full bg-chip px-1.5 py-0.5 text-[10px] text-muted group-hover:bg-ink group-hover:text-on-ink">
+              <span className="shrink-0 rounded-full bg-chip px-1.5 py-0.5 text-[11px] text-muted group-hover:bg-ink group-hover:text-on-ink">
                 full route ✕
               </span>
             </button>
@@ -442,7 +442,7 @@ export default function ProfilePanel({
               <span className="text-[13px] font-semibold text-ink tabular-nums">{Math.round(hover.sample.eleM).toLocaleString("en-US")} m</span>
               <span className="text-[11px] text-muted tabular-nums">{formatKm(hover.sample.distM)}</span>
             </div>
-            <div className="mt-0.5 text-[10.5px] whitespace-nowrap text-faint">
+            <div className="mt-0.5 text-[11px] whitespace-nowrap text-faint">
               {hoverStage ? `Stage ${hoverStage.number} · ${hoverStage.from} → ${hoverStage.to}` : `Stage ${hover.sample.stage}`}
             </div>
           </div>

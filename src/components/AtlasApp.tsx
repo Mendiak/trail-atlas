@@ -71,6 +71,7 @@ export default function AtlasApp() {
   const [isMobile, setIsMobile] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [theme, setTheme] = useState<Theme>("light");
+  const [terrainOn, setTerrainOn] = useState(false);
   const layersPopoverRef = useRef<HTMLDivElement>(null);
   const sheetScrollRef = useRef<HTMLDivElement>(null);
   const rightPanelScrollRef = useRef<HTMLDivElement>(null);
@@ -180,6 +181,7 @@ export default function AtlasApp() {
       setPanelTab("overview");
       setMobileSheet(null);
       setProfileExpanded(true);
+      setTerrainOn(false);
 
       const cached = cacheRef.current.get(slug);
       if (cached) {
@@ -219,6 +221,7 @@ export default function AtlasApp() {
     setStatsOpen(false);
     setLayersOpen(false);
     setMobileSheet(null);
+    setTerrainOn(false);
     setFitRequest({ kind: "world", ts: Date.now() });
   }, []);
 
@@ -269,6 +272,7 @@ export default function AtlasApp() {
     setSelectedPoi(null);
     setHoverSample(null);
     setStatsOpen(false);
+    setTerrainOn(false);
     setFitRequest({ kind: "route", ts: Date.now(), resetOrientation: true });
     if (window.matchMedia("(max-width: 767px)").matches) setMobileSheet(null);
   }, []);
@@ -380,6 +384,8 @@ export default function AtlasApp() {
           onResetView={resetToFullRoute}
           showZoomControls={view === "route"}
           theme={theme}
+          terrainOn={terrainOn}
+          onTerrainChange={setTerrainOn}
         />
       )}
 
@@ -422,7 +428,7 @@ export default function AtlasApp() {
               {hasStages && (
                 <TopNavButton active={panelTab === "stages" && !statsOpen} onClick={() => { setPanelTab("stages"); setStatsOpen(false); }}>
                   Stages
-                  <span className="ml-1.5 rounded bg-chip px-1.5 py-px text-[10px] text-muted tabular-nums">
+                  <span className="ml-1.5 rounded bg-chip px-1.5 py-px text-[11px] text-muted tabular-nums">
                     {activeRoute.route.stageCount}
                   </span>
                 </TopNavButton>
@@ -445,7 +451,7 @@ export default function AtlasApp() {
                     <IconLayers size={14} />
                     Layers
                     <span
-                      className={`rounded px-1.5 py-px text-[10px] tabular-nums ${layersOpen ? "bg-on-ink/20 text-on-ink" : "bg-chip text-muted"}`}
+                      className={`rounded px-1.5 py-px text-[11px] tabular-nums ${layersOpen ? "bg-on-ink/20 text-on-ink" : "bg-chip text-muted"}`}
                     >
                       {activeLayerCount}
                     </span>
@@ -462,7 +468,7 @@ export default function AtlasApp() {
                   type="button"
                   data-layers-toggle
                   onClick={() => setMobileSheet("layers")}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-card px-2.5 text-[11.5px] font-medium text-ink"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line-strong bg-card px-3 text-[12.5px] font-medium text-ink"
                 >
                   <IconLayers size={14} />
                   Layers
@@ -471,7 +477,7 @@ export default function AtlasApp() {
               <button
                 type="button"
                 onClick={() => openMobileRoute("overview")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-card px-2.5 text-[11.5px] font-medium text-ink"
+                className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line-strong bg-card px-3 text-[12.5px] font-medium text-ink"
               >
                 <IconInfo size={14} />
                 Route
@@ -494,19 +500,6 @@ export default function AtlasApp() {
             style={{ bottom: "var(--ta-panel-bottom)" }}
             aria-label="Route information"
           >
-            <div className="flex shrink-0 items-center gap-1 border-b border-line/80 px-3 pt-2.5 pb-2">
-              <PanelTabButton active={panelTab === "overview" && !statsOpen} onClick={() => { setPanelTab("overview"); setStatsOpen(false); }}>
-                Overview
-              </PanelTabButton>
-              {hasStages && (
-                <PanelTabButton active={panelTab === "stages" && !statsOpen} onClick={() => { setPanelTab("stages"); setStatsOpen(false); }}>
-                  Stages
-                  <span className="ml-1.5 rounded bg-chip px-1.5 py-px text-[10px] text-muted tabular-nums">
-                    {activeRoute.route.stageCount}
-                  </span>
-                </PanelTabButton>
-              )}
-            </div>
             <div ref={leftPanelScrollRef} className="ta-scroll min-h-0 flex-1 overflow-y-auto">
               {panelTab === "overview" || !hasStages ? (
                 <RouteOverviewContent
@@ -601,12 +594,14 @@ export default function AtlasApp() {
 
           {/* ---------------- Attribution ---------------- */}
           <div
-            className="pointer-events-none absolute right-2 z-20 hidden text-[10px] text-faint sm:block"
+            className="pointer-events-none absolute right-2 z-20 hidden text-[11px] text-faint sm:block"
             style={{ bottom: "calc(var(--ta-panel-bottom) + 4px)" }}
           >
             <span className="pointer-events-auto rounded bg-paper/85 px-1.5 py-0.5">
               © <a className="underline decoration-line-strong underline-offset-2 hover:text-ink" href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> · ©{" "}
-              <a className="underline decoration-line-strong underline-offset-2 hover:text-ink" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors · Terrain Mapzen/AWS
+              <a className="underline decoration-line-strong underline-offset-2 hover:text-ink" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors · Terrain Mapzen/AWS · Made by{" "}
+              <a className="underline decoration-line-strong underline-offset-2 hover:text-ink" href="https://mendiak.github.io/portfolio/" target="_blank" rel="noreferrer">Mikel Aramendia</a> ·{" "}
+              <a className="underline decoration-line-strong underline-offset-2 hover:text-ink" href="https://buymeacoffee.com/mendiak" target="_blank" rel="noreferrer">Buy me a coffee</a>
             </span>
           </div>
 
@@ -769,29 +764,6 @@ function TopNavButton({
   );
 }
 
-function PanelTabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`relative inline-flex h-8 items-center rounded-md px-2.5 text-[12px] font-medium transition ${
-        active ? "bg-selected text-ink" : "text-muted hover:bg-wash hover:text-ink"
-      }`}
-    >
-      {children}
-      {active && <span className="absolute inset-x-2.5 -bottom-[9px] h-[2px] rounded-full bg-ink" />}
-    </button>
-  );
-}
-
 function SheetTab({
   active,
   onClick,
@@ -805,7 +777,7 @@ function SheetTab({
     <button
       type="button"
       onClick={onClick}
-      className={`relative inline-flex h-8 items-center rounded-md px-3 text-[12.5px] font-medium transition ${
+      className={`relative inline-flex h-10 items-center rounded-md px-3 text-[13px] font-medium transition ${
         active ? "bg-selected text-ink" : "text-muted"
       }`}
     >

@@ -86,7 +86,7 @@ export default function WorldOverlay({
             <br />
             <span className="italic">One atlas.</span>
           </h1>
-          <p className="mt-4 max-w-[40ch] text-[13.5px] leading-[1.65] text-muted">
+          <p className="mt-4 max-w-[42ch] text-[14px] leading-[1.65] text-muted">
             Maps, elevation profiles, statistics and source links for the world&apos;s great mountain routes — from
             the Pyrenees and the Alps to Anatolia and the Andes.
           </p>
@@ -114,7 +114,7 @@ export default function WorldOverlay({
 
           {/* Results */}
           <div className="mt-5 flex items-center justify-between">
-            <p className="text-[10.5px] font-semibold tracking-[0.11em] text-faint uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.11em] text-faint uppercase">
               Documented routes · {results.length}
             </p>
             {hasFilters && (
@@ -155,7 +155,7 @@ export default function WorldOverlay({
             <section className="mt-6 border-t border-line pt-4">
               <div className="flex items-baseline justify-between">
                 <p className="ta-eyebrow">On the atlas roadmap</p>
-                <span className="text-[10.5px] text-faint">content &amp; links</span>
+                <span className="text-[11px] text-faint">content &amp; links</span>
               </div>
               <ul className="mt-2 divide-y divide-line">
                 {plannedResults.map((p) => (
@@ -170,6 +170,26 @@ export default function WorldOverlay({
             OpenTopoData · basemap © OpenFreeMap · terrain © Mapzen / AWS. All distances, climbs and profiles are
             calculated estimates, not official figures.
           </p>
+          <p className="mt-2 text-[10.5px] text-faint">
+            Made by{" "}
+            <a
+              href="https://mendiak.github.io/portfolio/"
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+            >
+              Mikel Aramendia
+            </a>
+            {" · "}
+            <a
+              href="https://buymeacoffee.com/mendiak"
+              target="_blank"
+              rel="noreferrer"
+              className="underline decoration-line-strong underline-offset-2 hover:text-ink"
+            >
+              Buy me a coffee
+            </a>
+          </p>
         </div>
       </div>
 
@@ -183,7 +203,7 @@ function PlannedRow({ p }: { p: PlannedRoute }) {
     <li className="py-2.5 first:pt-1">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[12.5px] leading-snug font-medium text-ink">{p.name}</span>
-        <span className="shrink-0 text-[10.5px] text-faint tabular-nums">
+        <span className="shrink-0 text-[11px] text-faint tabular-nums">
           {p.continent} · {p.countries.join(" / ")} · ~{p.lengthKm.toLocaleString("en-US")} km
         </span>
       </div>
@@ -255,13 +275,13 @@ function RouteCard({ route, onEnter, loading }: { route: RouteSummary; onEnter: 
             <span className="rounded bg-trail px-2 py-0.5 font-serif text-[13px] leading-[1.35] tracking-wide text-on-ink">
               {route.shortName}
             </span>
-            <span className="text-[10.5px] font-medium tracking-[0.1em] text-faint uppercase">
+            <span className="text-[11px] font-medium tracking-[0.1em] text-faint uppercase">
               {route.continent} · {route.countries.join(" · ")}
             </span>
           </div>
           <h2 className="mt-2 font-serif text-[24px] leading-[1.05] text-ink">{routeTitle(route)}</h2>
         </div>
-        <span className="mt-1 shrink-0 text-[10.5px] font-medium tracking-[0.06em] text-muted uppercase group-hover:text-ink">
+        <span className="mt-1 shrink-0 text-[11px] font-medium tracking-[0.06em] text-muted uppercase group-hover:text-ink">
           {loading ? "Opening…" : "Open route"} <IconArrowRight size={12} className="ml-0.5 inline" />
         </span>
       </div>
