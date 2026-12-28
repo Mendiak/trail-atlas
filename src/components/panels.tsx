@@ -503,8 +503,8 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
           ))}
         </ul>
         <p className="mt-2 text-[11px] text-faint">
-          Share of the {profile.samples.length.toLocaleString("en-US")} route samples (every 100 m) at or above each
-          elevation.
+          Share of the {profile.samples.length.toLocaleString("en-US")} route samples (every {profile.spacingM} m) at or
+          above each elevation.
         </p>
       </section>
       )}
@@ -544,8 +544,8 @@ export function StatsContent({ data, selectedStage }: { data: LoadedData; select
         <Eyebrow>Method & limits</Eyebrow>
         <ul className="mt-2 list-disc space-y-1.5 pl-4 text-[12px] leading-relaxed text-muted">
           <li>Distances come from the OpenStreetMap route geometry (ODbL), assembled from its mapped route relations.</li>
-          <li>Elevations are sampled every 100 m from {demShort} and smoothed with a 500 m moving average before summing ascent and descent.</li>
-          <li>DEM smoothing and 100 m sampling can under- or over-estimate steep, rocky terrain; figures are indicative.</li>
+          <li>Elevations are sampled every {profile.spacingM} m from {demShort} and smoothed with a {profile.ascentSmoothingM ?? 500} m moving average before summing ascent and descent.</li>
+          <li>DEM smoothing and {profile.spacingM} m sampling can under- or over-estimate steep, rocky terrain; figures are indicative.</li>
           <li>Estimated walking times use Naismith&apos;s rule (4 km/h + 1 h per 600 m of ascent) with no rests, terrain or weather allowance.</li>
           <li>Regions are assigned to whole stages; stages crossing a border are attributed to the region where they start.</li>
         </ul>

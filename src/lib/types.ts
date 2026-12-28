@@ -143,6 +143,7 @@ export interface RouteData extends RouteSummary {
 export interface ProfileData {
   routeId: string;
   spacingM: number;
+  ascentSmoothingM?: number;
   totalDistanceM: number;
   elevationSource: string;
   smoothing: string;

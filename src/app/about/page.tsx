@@ -98,14 +98,15 @@ export default function AboutPage() {
           <div className="mt-3 space-y-3 text-[14px] leading-[1.7] text-muted">
             <p>
               <strong className="font-medium text-ink">Route geometry and distance</strong> come from OpenStreetMap
-              route relations (stage relations for the GR 11, Kungsleden, Walker&apos;s Haute Route and HRP; main and
-              variant relations for the other trails), stitched into a continuous line and measured in the atlas
-              direction.
+              route relations (stage or section relations for the GR 11, Kungsleden, Walker&apos;s Haute Route, HRP,
+              GR 10, Shikoku Henro, Great Divide Trail, Te Araroa, PCT and AT; main and variant relations for the other
+              trails), stitched into a continuous line and measured in the atlas direction.
             </p>
             <p>
               <strong className="font-medium text-ink">Elevation, ascent and descent</strong> are sampled from public
-              digital elevation models on a 100 m grid and smoothed over 500 m: EU-DEM v1.1 (25 m) for European routes
-              and SRTM (90 m) elsewhere. Extrema and elevation distributions come from the same samples.
+              digital elevation models on a 100 m grid for short and medium routes and 200–250 m for the longest
+              traverses, then smoothed over 500–750 m: EU-DEM v1.1 (25 m) for European routes and SRTM (90 m) elsewhere.
+              Extrema and elevation distributions come from the same samples.
             </p>
             <p>
               <strong className="font-medium text-ink">Stage times and difficulty</strong> are estimates: walking time

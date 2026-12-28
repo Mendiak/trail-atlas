@@ -1629,6 +1629,21 @@ export const ROUTES = {
     dataset: "srtm90m",
     spacingM: 100,
     osmName: "West Coast Trail",
+    stagesPlan: {
+      source: "editorial",
+      note: "Stages follow the classic 7-day north-to-south West Coast Trail itinerary (Pachena Bay → Michigan Creek → Tsusiat Falls → Cribs Creek → Walbran Creek → Camper Bay → Thrasher Cove → Gordon River); each campsite is snapped to the mapped trail and all figures are calculated from its geometry and elevation profile.",
+      stops: [
+        { name: "Pachena Bay (north trailhead)", shortName: "Pachena Bay", at: [-125.116, 48.793] },
+        { name: "Michigan Creek Camp", shortName: "Michigan Creek", at: [-125.07366, 48.72303] },
+        { name: "Tsusiat Falls Camp", shortName: "Tsusiat Falls", at: [-124.92539, 48.68977] },
+        { name: "Cribs Creek Camp", shortName: "Cribs Creek", at: [-124.76889, 48.62852] },
+        { name: "Walbran Creek Camp", shortName: "Walbran Creek", at: [-124.6561, 48.58004] },
+        { name: "Camper Bay Camp", shortName: "Camper Bay", at: [-124.55056, 48.55781] },
+        { name: "Thrasher Cove Camp", shortName: "Thrasher Cove", at: [-124.47253, 48.55829] },
+        { name: "Gordon River (south trailhead)", shortName: "Gordon River", at: [-124.4096, 48.5791] },
+      ],
+      regions: [{ to: 7, region: "Vancouver Island", label: "Canada · British Columbia (Pacific Rim, Vancouver Island)" }],
+    },
     variants: [],
     links: [
       { label: "Parks Canada - West Coast Trail", url: "https://parks.canada.ca/pn-np/bc/pacificrim/activ/activ6a", kind: "official" },
@@ -1866,81 +1881,10 @@ export const VARIANT_NAME_CLEANUPS = [
   [/^Tour du Mont-Blanc - /i, ""],
 ];
 
-/** Iconic trails on the atlas roadmap - metadata and links only, no geometry yet. */
-export const PLANNED_ROUTES = [
-  {
-    name: "Pacific Crest Trail",
-    shortName: "PCT",
-    continent: "North America",
-    countries: ["United States"],
-    lengthKm: 4265,
-    blurb: "Desert, the Sierra Nevada and the Cascades from Mexico to Canada.",
-    links: [
-      { label: "Pacific Crest Trail Association", url: "https://www.pcta.org/", kind: "official" },
-      { label: "Wikipedia", url: "https://en.wikipedia.org/wiki/Pacific_Crest_Trail", kind: "wikipedia" },
-    ],
-  },
-  {
-    name: "Appalachian Trail",
-    shortName: "AT",
-    continent: "North America",
-    countries: ["United States"],
-    lengthKm: 3500,
-    blurb: "The long green ridge from Georgia to Maine.",
-    links: [
-      { label: "Appalachian Trail Conservancy", url: "https://appalachiantrail.org/", kind: "official" },
-      { label: "Wikipedia", url: "https://en.wikipedia.org/wiki/Appalachian_Trail", kind: "wikipedia" },
-    ],
-  },
-  {
-    name: "Te Araroa",
-    shortName: "TA",
-    continent: "Oceania",
-    countries: ["New Zealand"],
-    lengthKm: 3000,
-    blurb: "New Zealand end to end, from the far north to Bluff.",
-    links: [
-      { label: "Te Araroa Trust", url: "https://www.teararoa.org.nz/", kind: "official" },
-      { label: "Wikipedia", url: "https://en.wikipedia.org/wiki/Te_Araroa", kind: "wikipedia" },
-    ],
-  },
-  {
-    name: "Lycian Way",
-    shortName: "Lycian Way",
-    continent: "Asia",
-    countries: ["Turkey"],
-    lengthKm: 540,
-    blurb: "Turkey's first long-distance trail along the Teke Peninsula above the Turquoise Coast.",
-    links: [
-      { label: "Wikipedia - Lycian Way (English)", url: "https://en.wikipedia.org/wiki/Lycian_Way", kind: "wikipedia" },
-      { label: "OpenStreetMap - Likya Yolu relation 51855", url: "https://www.openstreetmap.org/relation/51855", kind: "osm" },
-    ],
-  },
-  {
-    name: "Shikoku 88 Temple Pilgrimage",
-    shortName: "Shikoku Henro",
-    continent: "Asia",
-    countries: ["Japan"],
-    lengthKm: 1200,
-    blurb: "The 1,200 km circuit of 88 temples around Shikoku, crossing forested mountain passes between the coast and the interior.",
-    links: [
-      { label: "Wikipedia - Shikoku Pilgrimage", url: "https://en.wikipedia.org/wiki/Shikoku_Pilgrimage", kind: "wikipedia" },
-    ],
-  },
-  {
-    name: "GR 10",
-    shortName: "GR 10",
-    continent: "Europe",
-    countries: ["France"],
-    lengthKm: 900,
-    blurb: "The French Pyrenean traverse, from Hendaye to Banyuls-sur-Mer.",
-    links: [
-      { label: "FFRandonnée", url: "https://www.ffrandonnee.fr/", kind: "official" },
-      { label: "Wikipedia - GR 10 (English)", url: "https://en.wikipedia.org/wiki/GR_10", kind: "wikipedia" },
-      { label: "Wikipédia - GR 10 (français)", url: "https://fr.wikipedia.org/wiki/Sentier_de_grande_randonn%C3%A9e_10", kind: "wikipedia" },
-    ],
-  },
-];
+/** Trails on the atlas roadmap - metadata and links only, no geometry yet.
+ *  The original queue (PCT, AT, Te Araroa, Lycian Way, Shikoku Henro, GR 10)
+ *  has been fully added to the atlas; new roadmap entries can be appended here. */
+export const PLANNED_ROUTES = [];
 
 export const DATASET_LABELS = {
   eudem25m: {

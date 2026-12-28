@@ -995,6 +995,7 @@ async function buildRoute(slug) {
   const profile = {
     routeId: slug,
     spacingM,
+    ascentSmoothingM: Math.round(spacingM * smoothW),
     totalDistanceM: Math.round(totalDistM),
     elevationSource: ds.full,
     smoothing: `3-sample moving average for display, ${smoothW}-sample (${Math.round(spacingM * smoothW)} m) for ascent/descent`,
