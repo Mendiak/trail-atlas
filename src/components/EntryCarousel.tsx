@@ -8,6 +8,8 @@ import { IconArrowRight, IconChevronLeft, IconChevronRight, IconPause, IconPlay 
 
 /** Time each featured route stays on screen before the carousel advances. */
 export const AUTOPLAY_MS = 6000;
+/** Fade-out before swapping the card, matching the map veil's fade-out. */
+const SLIDE_OUT_MS = 210;
 
 function routeTitle(route: RouteSummary): string {
   return route.name.startsWith(`${route.shortName} · `) ? route.name.slice(route.shortName.length + 3) : route.name;
@@ -48,12 +50,38 @@ export default function EntryCarousel({
   totalRoutes: number;
 }) {
   const count = routes.length;
-  const route = routes[index];
+  const targetRoute = routes[index];
+  const targetSlug = targetRoute?.slug ?? "";
+  // Hold the old card while it fades out, then swap to the new route and fade
+  // it in in sync with the map transition (instead of switching instantly).
+  const [shownSlug, setShownSlug] = useState(targetSlug);
+  const leaving = !!targetSlug && targetSlug !== shownSlug;
   const [hovered, setHovered] = useState(false);
   const [focusPaused, setFocusPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [reduced, setReduced] = useState(false);
   const swipeRef = useRef<{ x: number; y: number; id: number } | null>(null);
+  // The random shuffle picks a new first route right after hydration; swap to
+  // it immediately rather than playing a fade-out on page load.
+  const initialSwapRef = useRef(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      initialSwapRef.current = false;
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (!targetSlug || targetSlug === shownSlug) return;
+    const immediate = window.matchMedia("(prefers-reduced-motion: reduce)").matches || initialSwapRef.current;
+    initialSwapRef.current = false;
+    const t = window.setTimeout(() => setShownSlug(targetSlug), immediate ? 0 : SLIDE_OUT_MS);
+    return () => window.clearTimeout(t);
+  }, [targetSlug, shownSlug]);
+
+  const shownIndex = routes.findIndex((r) => r.slug === shownSlug);
+  const route = shownIndex >= 0 ? routes[shownIndex] : targetRoute;
+  const activeIndex = shownIndex >= 0 ? shownIndex : index;
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -138,12 +166,12 @@ export default function EntryCarousel({
           <div className="flex items-center justify-between gap-3">
             <p className="ta-eyebrow">Featured trail</p>
             <p className="text-[11px] font-medium text-faint tabular-nums" aria-hidden>
-              {pad2(index + 1)} / {pad2(count)}
+              {pad2(activeIndex + 1)} / {pad2(count)}
             </p>
           </div>
 
           {/* Slide */}
-          <div key={route.slug} className="ta-slide-in mt-4">
+          <div key={route.slug} className={`${leaving ? "ta-slide-out" : "ta-slide-in"} mt-4`}>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               <span className="rounded bg-trail px-2 py-0.5 font-serif text-[13px] leading-[1.35] tracking-wide text-on-ink">
                 {route.shortName}
@@ -243,13 +271,13 @@ export default function EntryCarousel({
                   type="button"
                   onClick={() => i !== index && onManualSelect(i)}
                   aria-label={`Show ${r.name}`}
-                  aria-current={i === index ? "true" : undefined}
+                  aria-current={i === activeIndex ? "true" : undefined}
                   title={r.shortName}
                   className="group flex h-8 w-[18px] items-center justify-center sm:w-4"
                 >
                   <span
                     className={`block h-1.5 rounded-full transition-[width,background-color] duration-200 ${
-                      i === index ? "w-4 bg-ink" : "w-1.5 bg-line-strong group-hover:bg-muted"
+                      i === activeIndex ? "w-4 bg-ink" : "w-1.5 bg-line-strong group-hover:bg-muted"
                     }`}
                   />
                 </button>
@@ -258,7 +286,7 @@ export default function EntryCarousel({
           </div>
 
           <p className="sr-only" aria-live="polite">
-            {route.name}. Trail {index + 1} of {count}.
+            {route.name}. Trail {activeIndex + 1} of {count}.
           </p>
         </div>
 
@@ -266,7 +294,7 @@ export default function EntryCarousel({
         {running && (
           <span aria-hidden className="absolute inset-x-0 bottom-0 block h-[2px] overflow-hidden">
             <span
-              key={`${index}-${running}`}
+              key={`${activeIndex}-${running}`}
               className="ta-progress block h-full w-full bg-ink"
               style={{ animationDuration: `${AUTOPLAY_MS}ms` }}
             />

@@ -450,6 +450,19 @@ select:focus-visible {
 .ta-slide-in {
   animation: ta-slide-in 340ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+@keyframes ta-slide-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.ta-slide-out {
+  animation: ta-slide-out 210ms ease-in both;
+}
 
 @keyframes ta-progress {
   from {

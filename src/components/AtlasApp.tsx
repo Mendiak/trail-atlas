@@ -10,7 +10,7 @@ import WorldOverlay from "@/components/WorldOverlay";
 import {
   LayersContent, PoiDetailContent, RouteOverviewContent, StageDetailContent, StagesListContent, StatsContent,
 } from "@/components/panels";
-import { IconClose, IconInfo, IconLayers, IconMountain } from "@/components/Icons";
+import { IconChevronLeft, IconClose, IconInfo, IconLayers, IconMountain } from "@/components/Icons";
 import ThemeToggle from "@/components/ThemeToggle";
 import { DEFAULT_LAYERS, LAYER_DEFS, type LayerId } from "@/lib/layers";
 import { readTheme, THEME_EVENT, type Theme } from "@/lib/theme";
@@ -74,6 +74,10 @@ export default function AtlasApp({ catalog }: { catalog: Catalog }) {
   // with all pins and the searchable list lives behind "All trails" ("all").
   const [worldMode, setWorldMode] = useState<WorldMode>("featured");
   const [featuredIndex, setFeaturedIndex] = useState(0);
+  // Randomises the carousel order once per page load (and again when the logo
+  // returns to the entry view). 0 until the client picks a seed, so the first
+  // render stays deterministic for SSR hydration.
+  const [carouselSeed, setCarouselSeed] = useState(0);
   const [autoplayOn, setAutoplayOn] = useState(true);
   const [selectedStage, setSelectedStage] = useState<number | null>(null);
   const [selectedPoi, setSelectedPoi] = useState<PoiFeature | null>(null);
@@ -169,10 +173,16 @@ export default function AtlasApp({ catalog }: { catalog: Catalog }) {
   }, [toast]);
 
   // --------------------------------------------------- featured carousel
-  // Slides follow previews.json's curated order (FEATURED_ORDER in
-  // scripts/routes.config.mjs); any catalog route missing from it is appended
-  // so a newly documented trail can never be left out of the rotation.
-  const featuredRoutes = useMemo<RouteSummary[]>(() => {
+  // Slides start from previews.json's curated order (FEATURED_ORDER in
+  // scripts/routes.config.mjs), with any catalog route missing from it
+  // appended so a newly documented trail can never be left out. Once the
+  // client has picked a seed, the full list is shuffled so each visit begins
+  // with a different random trail.
+  useEffect(() => {
+    const t = window.setTimeout(() => setCarouselSeed(Math.random() || 1), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+  const baseFeaturedRoutes = useMemo<RouteSummary[]>(() => {
     if (!catalog) return [];
     const remaining = new Map(catalog.routes.map((r) => [r.slug, r]));
     const ordered: RouteSummary[] = [];
@@ -186,6 +196,12 @@ export default function AtlasApp({ catalog }: { catalog: Catalog }) {
     for (const r of catalog.routes) if (remaining.has(r.slug)) ordered.push(r);
     return ordered;
   }, [catalog, previews]);
+  const featuredRoutes = useMemo<RouteSummary[]>(() => {
+    if (!carouselSeed || !catalog) return baseFeaturedRoutes;
+    // Shuffle the catalog directly so the random order does not change again
+    // when previews.json arrives a moment later.
+    return shuffleRoutes(catalog.routes, carouselSeed);
+  }, [baseFeaturedRoutes, catalog, carouselSeed]);
   const featuredCount = featuredRoutes.length;
   const featuredIndexSafe = featuredCount > 0 ? featuredIndex % featuredCount : 0;
   const featuredRoute = featuredRoutes[featuredIndexSafe] ?? null;
@@ -214,10 +230,21 @@ export default function AtlasApp({ catalog }: { catalog: Catalog }) {
   const toggleAutoplay = useCallback(() => setAutoplayOn((v) => !v), []);
   const stopAutoplay = useCallback(() => setAutoplayOn(false), []);
 
-  const showAllTrails = useCallback(() => {
+  const goAllTrails = useCallback(() => {
+    loadSeqRef.current++;
+    setRouteLoading(null);
+    setView("world");
     setWorldMode("all");
     setAutoplayOn(false);
+    setSelectedStage(null);
+    setSelectedPoi(null);
+    setHoverSample(null);
+    setStatsOpen(false);
+    setLayersOpen(false);
+    setMobileSheet(null);
+    setTerrainPreset("off");
     setFitRequest({ kind: "world", ts: Date.now() });
+    syncRouteParam(null);
   }, []);
 
   // Returning to the carousel keeps the slide the user was last on.
@@ -279,6 +306,7 @@ export default function AtlasApp({ catalog }: { catalog: Catalog }) {
     setView("world");
     setWorldMode("featured");
     setFeaturedIndex(0);
+    setCarouselSeed(Math.random() || 1);
     setAutoplayOn(true);
     setSelectedStage(null);
     setSelectedPoi(null);
@@ -575,9 +603,20 @@ export default function AtlasApp({ catalog }: { catalog: Catalog }) {
             </div>
           )}
 
+          {activeRoute && (
+            <button
+              type="button"
+              onClick={goAllTrails}
+              className="inline-flex h-10 items-center gap-1 rounded-md border border-line-strong bg-card px-2 text-[12px] font-medium text-ink transition hover:bg-wash sm:h-8 sm:gap-1.5 sm:px-3"
+            >
+              <IconChevronLeft size={14} />
+              All routes
+            </button>
+          )}
+
           <Link
             href="/about"
-            className="inline-flex h-10 items-center rounded-md px-2.5 text-[12px] font-medium text-muted transition hover:bg-wash hover:text-ink sm:h-8"
+            className={`${activeRoute ? "hidden md:inline-flex" : "inline-flex"} h-10 items-center rounded-md px-2.5 text-[12px] font-medium text-muted transition hover:bg-wash hover:text-ink sm:h-8`}
           >
             About
           </Link>
@@ -596,7 +635,7 @@ export default function AtlasApp({ catalog }: { catalog: Catalog }) {
           onManualSelect={selectFeatured}
           onToggleAutoplay={toggleAutoplay}
           onEnterRoute={selectRoute}
-          onShowAll={showAllTrails}
+          onShowAll={goAllTrails}
           loadingSlug={routeLoading}
           totalRoutes={catalog.routes.length}
         />
@@ -813,6 +852,24 @@ export default function AtlasApp({ catalog }: { catalog: Catalog }) {
       )}
     </div>
   );
+}
+
+/** Fisher-Yates shuffle driven by a seeded PRNG so a render is reproducible. */
+function shuffleRoutes(routes: RouteSummary[], seed: number): RouteSummary[] {
+  const out = [...routes];
+  let s = seed >>> 0 || 1;
+  const rand = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }
 
 /** Keep the shareable ?route=<slug> query in sync with the in-app route view. */
