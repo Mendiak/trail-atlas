@@ -824,6 +824,23 @@ async function buildRoute(slug) {
     console.log(`  [elevation cached] ${slug}: ${samples.length} samples at ${spacingM} m`);
     return true;
   }
+  // Synthetic connector parts (e.g. a required ferry crossing) are not
+  // walked: force their sampled elevation to 0 m so they contribute no climb.
+  for (const p of partInfo || []) {
+    if (!p.rel?.synthetic) continue;
+    const nearestIdx = ([lon, lat]) => {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < samples.length; i++) {
+        const dx = (samples[i].lon - lon) * Math.cos((lat * Math.PI) / 180) * 111320;
+        const dy = (samples[i].lat - lat) * 110540;
+        const d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; bi = i; }
+      }
+      return bi;
+    };
+    const i0 = nearestIdx(p.start), i1 = nearestIdx(p.end);
+    for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) rawEle[i] = 0;
+  }
   // clean
   const clean = rawEle.map((v) => (typeof v === "number" && v > -50 && v < 9000 ? v : null));
   for (let i = 0; i < clean.length; i++) {

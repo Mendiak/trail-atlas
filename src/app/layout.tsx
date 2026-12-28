@@ -6,7 +6,7 @@ import { absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const title = "Trail Atlas - Interactive atlas of long-distance trails";
 const description =
-  "Interactive maps, elevation profiles, stages and statistics for 24 great mountain trails, from the GR 11 to New Zealand's Great Walks.";
+  "Interactive maps, elevation profiles, stages and statistics for 36 great mountain trails, from the GR 11 and the PCT to Te Araroa and New Zealand's Great Walks.";
 const ogImage = {
   url: "/og-image.png",
   width: 1200,

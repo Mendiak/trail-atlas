@@ -24,35 +24,37 @@ fs.mkdirSync(outRoot, { recursive: true });
 const ENDPOINTS = [
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
-  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
   "https://overpass.openstreetmap.fr/api/interpreter",
+  "https://overpass-api.de/api/interpreter",
 ];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const UA = "TrailAtlasData/0.3 (multi-route hiking atlas; POI extract)";
+const EP_OFFSET = Number(process.env.POI_ENDPOINT_OFFSET || 0) % ENDPOINTS.length;
 
-async function overpass(query, { retries = 8, timeoutMs = 300000 } = {}) {
+async function overpass(query, { retries = 24, timeoutMs = 300000 } = {}) {
   let lastErr;
   for (let attempt = 0; attempt < retries; attempt++) {
-    const endpoint = ENDPOINTS[attempt % ENDPOINTS.length];
+    const endpoint = ENDPOINTS[(attempt + EP_OFFSET) % ENDPOINTS.length];
     try {
       const res = await fetch(endpoint, {
         method: "POST",
         body: new URLSearchParams({ data: query }),
         headers: { "User-Agent": UA },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.timeout(Math.min(timeoutMs, 120000)),
       });
       const text = await res.text();
       if (res.status === 200 && text.trim().startsWith("{")) return JSON.parse(text);
       lastErr = new Error(`${endpoint.split("/")[2]} HTTP ${res.status}: ${text.slice(0, 80).replace(/\s+/g, " ")}`);
       if (res.status === 429 || res.status === 504) {
-        await sleep(Math.min(20, 4 + attempt * 2) * 1000);
+        await sleep(Math.min(8, 1 + attempt * 0.5) * 1000);
         continue;
       }
     } catch (err) {
       lastErr = err;
     }
     console.warn(`  retry ${attempt + 1}/${retries}: ${lastErr.message}`);
-    await sleep(1500 + attempt * 700);
+    await sleep(Math.min(15, 1.5 + attempt * 0.5) * 1000);
   }
   throw lastErr;
 }
@@ -156,6 +158,8 @@ const args = process.argv.slice(2);
 const force = args.includes("--force");
 const onlyArg = args.find((a) => a.startsWith("--only="));
 const only = onlyArg ? onlyArg.slice(7).split(",") : null;
+const maxSpanArg = args.find((a) => a.startsWith("--maxspan="));
+const maxSpan = maxSpanArg ? Number(maxSpanArg.slice(10)) : 1.5;
 const wanted = args.filter((a) => !a.startsWith("--"));
 const slugs = ROUTE_ORDER.filter((s) => s !== "gr11" && (wanted.length === 0 || wanted.includes(s)));
 
@@ -163,7 +167,7 @@ for (const slug of slugs) {
   const dir = path.join(outRoot, slug);
   fs.mkdirSync(dir, { recursive: true });
   const geom = routeGeometry(slug);
-  const tiles = bboxTiles(geom?.bb, geom?.points);
+  const tiles = bboxTiles(geom?.bb, geom?.points, maxSpan);
   if (tiles.length === 0) {
     console.log(`${slug}: no geometry bbox - skipped`);
     continue;
@@ -180,19 +184,30 @@ for (const slug of slugs) {
     process.stdout.write(`${slug}/${layer}: fetching ${tiles.length} tile(s)… `);
     try {
       const merged = new Map();
-      for (const tile of tiles) {
-        const q = queries(tile.join(","))[layer];
-        const j = await overpass(q);
+      const tileDir = path.join(dir, "tiles");
+      fs.mkdirSync(tileDir, { recursive: true });
+      for (let ti = 0; ti < tiles.length; ti++) {
+        const tile = tiles[ti];
+        const tileFile = path.join(tileDir, `${layer}-${String(ti).padStart(2, "0")}.json`);
+        let j;
+        if (fs.existsSync(tileFile)) {
+          j = JSON.parse(fs.readFileSync(tileFile, "utf8"));
+        } else {
+          const q = queries(tile.join(","))[layer];
+          j = await overpass(q);
+          fs.writeFileSync(tileFile, JSON.stringify(j));
+          await sleep(400);
+        }
         for (const el of j.elements || []) merged.set(`${el.type}/${el.id}`, el);
-        await sleep(500);
+        process.stdout.write(`${ti + 1} `);
       }
       const out = { elements: [...merged.values()] };
       fs.writeFileSync(file, JSON.stringify(out));
-      console.log(`${out.elements.length} elements`);
+      console.log(`→ ${out.elements.length} elements`);
     } catch (e) {
       console.log(`FAILED ${e.message.slice(0, 100)}`);
     }
-    await sleep(800);
+    await sleep(500);
   }
 }
 console.log("done");

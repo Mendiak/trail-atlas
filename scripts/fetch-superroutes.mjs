@@ -81,7 +81,6 @@ async function collectLeaves(relId, parentRole, parentPath, out, seen) {
   const rel = await getMeta(relId);
   const tags = rel.tags || {};
   const childRels = (rel.members || []).filter((m) => m.type === "relation");
-  const wayMembers = (rel.members || []).filter((m) => m.type === "way");
   const roleL = String(parentRole || "").trim().toLowerCase();
   if (childRels.length === 0) {
     const entry = {
