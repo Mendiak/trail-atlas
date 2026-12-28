@@ -896,8 +896,13 @@ export function PoiDetailContent({
         available; position along the route is computed against the {routeName} geometry.
       </p>
 
-      {(wikiUrl || wikidataUrl || osmUrl) && (
+      {(wikiUrl || wikidataUrl || osmUrl || poi.website) && (
         <div className="mt-3 flex flex-wrap gap-2">
+          {poi.website && /^https?:\/\//i.test(poi.website) && (
+            <a href={poi.website} target="_blank" rel="noreferrer" className="ta-btn-ghost text-[12px]">
+              Website <IconExternal size={12} />
+            </a>
+          )}
           {wikiUrl && (
             <a href={wikiUrl} target="_blank" rel="noreferrer" className="ta-btn-ghost text-[12px]">
               Wikipedia <IconExternal size={12} />

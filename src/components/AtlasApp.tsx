@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import type { FeaturedRoute, FitRequest, WorldMode } from "@/components/MapView";
+import type { FeaturedRoute, FitRequest, TerrainPreset, WorldMode } from "@/components/MapView";
 import type { HoverPoint } from "@/components/ProfilePanel";
 import EntryCarousel from "@/components/EntryCarousel";
 import WorldOverlay from "@/components/WorldOverlay";
@@ -49,13 +49,21 @@ async function loadRouteData(slug: string): Promise<{ route: LoadedData["route"]
   return { route, profile, pois };
 }
 
-export default function AtlasApp({
-  catalog,
-  previews,
-}: {
-  catalog: Catalog;
-  previews: Previews | null;
-}) {
+export default function AtlasApp({ catalog }: { catalog: Catalog }) {
+  // Loaded after hydration so the 150 KB preview geometry stays out of the SSR HTML.
+  const [previews, setPreviews] = useState<Previews | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/data/previews.json")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: Previews | null) => {
+        if (!cancelled && json) setPreviews(json);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [data, setData] = useState<LoadedData | null>(null);
   const [routeLoading, setRouteLoading] = useState<string | null>(null);
   const cacheRef = useRef<Map<string, LoadedData>>(new Map());
@@ -81,7 +89,7 @@ export default function AtlasApp({
   const [isMobile, setIsMobile] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [theme, setTheme] = useState<Theme>("light");
-  const [terrainOn, setTerrainOn] = useState(false);
+  const [terrainPreset, setTerrainPreset] = useState<TerrainPreset>("off");
   const layersPopoverRef = useRef<HTMLDivElement>(null);
   const sheetScrollRef = useRef<HTMLDivElement>(null);
   const rightPanelScrollRef = useRef<HTMLDivElement>(null);
@@ -230,7 +238,7 @@ export default function AtlasApp({
       setPanelTab("overview");
       setMobileSheet(null);
       setProfileExpanded(true);
-      setTerrainOn(false);
+      setTerrainPreset("off");
 
       const cached = cacheRef.current.get(slug);
       if (cached) {
@@ -278,7 +286,7 @@ export default function AtlasApp({
     setStatsOpen(false);
     setLayersOpen(false);
     setMobileSheet(null);
-    setTerrainOn(false);
+    setTerrainPreset("off");
     syncRouteParam(null);
   }, []);
 
@@ -341,7 +349,7 @@ export default function AtlasApp({
     setSelectedPoi(null);
     setHoverSample(null);
     setStatsOpen(false);
-    setTerrainOn(false);
+    setTerrainPreset("off");
     setFitRequest({ kind: "route", ts: Date.now(), resetOrientation: true });
     if (window.matchMedia("(max-width: 767px)").matches) setMobileSheet(null);
   }, []);
@@ -456,8 +464,8 @@ export default function AtlasApp({
           onUserExplore={stopAutoplay}
           showZoomControls={view === "route"}
           theme={theme}
-          terrainOn={terrainOn}
-          onTerrainChange={setTerrainOn}
+          terrainPreset={terrainPreset}
+          onTerrainPresetChange={setTerrainPreset}
         />
       )}
 

@@ -18,6 +18,14 @@ export interface FitRequest {
 
 export type WorldMode = "featured" | "all";
 
+/** Terrain camera presets: off (flat), standard 3D, and a steeper relief view. */
+export type TerrainPreset = "off" | "3d" | "steep";
+
+const TERRAIN_PRESETS = {
+  "3d": { pitch: 56, exaggeration: 1.6 },
+  steep: { pitch: 68, exaggeration: 2.2 },
+} as const;
+
 /** Route currently shown by the entry carousel ("featured" world mode). */
 export interface FeaturedRoute {
   slug: string;
@@ -51,8 +59,8 @@ interface MapViewProps {
   onUserExplore: () => void;
   showZoomControls: boolean;
   theme: MapTheme;
-  terrainOn: boolean;
-  onTerrainChange: (on: boolean) => void;
+  terrainPreset: TerrainPreset;
+  onTerrainPresetChange: (preset: TerrainPreset) => void;
 }
 
 interface TooltipState {
@@ -110,8 +118,8 @@ export default function MapView({
   onUserExplore,
   showZoomControls,
   theme,
-  terrainOn,
-  onTerrainChange,
+  terrainPreset,
+  onTerrainPresetChange,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
@@ -927,27 +935,28 @@ export default function MapView({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
-    const active = terrainOn && view === "route";
+    const active = terrainPreset !== "off" && view === "route";
     try {
       if (active) {
-        map.setTerrain({ source: "terrain3d", exaggeration: 1.6 });
+        const { exaggeration } = TERRAIN_PRESETS[terrainPreset];
+        map.setTerrain({ source: "terrain3d", exaggeration });
       } else {
         map.setTerrain(null);
       }
     } catch {
       // Terrain unavailable (e.g. WebGL context limits) - keep the 2D map usable.
     }
-  }, [mapReady, terrainOn, view, styleEpoch]);
+  }, [mapReady, terrainPreset, view, styleEpoch]);
 
-  const toggleTerrain = () => {
+  const selectTerrainPreset = (preset: Exclude<TerrainPreset, "off">) => {
     const map = mapRef.current;
     if (!map) return;
-    const next = !terrainOn;
-    onTerrainChange(next);
-    if (next) {
-      map.easeTo({ pitch: 56, duration: 1500, essential: true });
-    } else {
+    const next: TerrainPreset = terrainPreset === preset ? "off" : preset;
+    onTerrainPresetChange(next);
+    if (next === "off") {
       map.easeTo({ pitch: 0, bearing: 0, duration: 1000, essential: true });
+    } else {
+      map.easeTo({ pitch: TERRAIN_PRESETS[next].pitch, duration: 1500, essential: true });
     }
   };
 
@@ -1009,7 +1018,7 @@ export default function MapView({
       return;
     }
     if (!data) return;
-    // Resetting the view (parent clears terrainOn) returns to flat, north-up.
+    // Resetting the view (parent clears the terrain preset) returns to flat, north-up.
     if (fitRequest.kind === "route") {
       const [w, s, e, n] = data.route.bbox;
       const compact = window.innerWidth < 1100;
@@ -1187,21 +1196,32 @@ export default function MapView({
               <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          <button
-            type="button"
-            onClick={toggleTerrain}
-            aria-label={terrainOn ? "Switch to flat 2D map" : "Tilt the map into 3D terrain"}
-            aria-pressed={terrainOn}
-            title={terrainOn ? "Back to flat map" : "3D terrain - see the mountains and valleys"}
-            className={`ta-btn-square text-[11px] font-semibold tracking-[0.03em] ${
-              terrainOn ? "!border-trail !bg-trail !text-on-ink" : ""
-            }`}
-          >
-            3D
-          </button>
+          {(["3d", "steep"] as const).map((preset) => {
+            const active = terrainPreset === preset;
+            const label = preset === "steep" ? "3D+" : "3D";
+            const description =
+              preset === "steep"
+                ? "Steeper 3D terrain - stronger tilt to appreciate the relief"
+                : "3D terrain - see the mountains and valleys";
+            return (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => selectTerrainPreset(preset)}
+                aria-label={active ? "Switch to flat 2D map" : description}
+                aria-pressed={active}
+                title={active ? "Back to flat map" : description}
+                className={`ta-btn-square text-[11px] font-semibold tracking-[0.03em] ${
+                  active ? "!border-trail !bg-trail !text-on-ink" : ""
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
           {/* Orbit controls: only needed once the terrain is tilted, to look
               behind ridges that hide parts of the route. */}
-          {terrainOn && (
+          {terrainPreset !== "off" && (
             <div className="flex flex-col overflow-hidden rounded-md border border-line-strong bg-card">
               <button
                 type="button"
@@ -1372,23 +1392,22 @@ function applyVisibility(
       map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
     }
   }
-  // Route line: selection accent preview in the all-trails world view, ink in
-  // route view. In the featured entry view the carousel's own preview trace
-  // (ta-preview-*) replaces it so a previously opened route never lingers.
+  // Route line is only ever shown in route view. Both world views hide it: the
+  // all-trails map shows just markers, and the featured entry view uses the
+  // carousel's own preview trace (ta-preview-*) so a previously opened route
+  // never lingers on the map when returning to the world view.
   if (map.getLayer("ta-route-line")) {
-    map.setPaintProperty("ta-route-line", "line-color", isWorld ? pal.selected : pal.route);
+    map.setPaintProperty("ta-route-line", "line-color", pal.route);
     map.setPaintProperty(
       "ta-route-line",
       "line-width",
-      (isWorld
-        ? ["interpolate", ["linear"], ["zoom"], 1, 2.2, 5, 3.4, 9, 4]
-        : ["interpolate", ["linear"], ["zoom"], 2, 1.8, 6, 2.8, 9, 3.6, 13, 4.4]) as unknown as number,
+      ["interpolate", ["linear"], ["zoom"], 2, 1.8, 6, 2.8, 9, 3.6, 13, 4.4] as unknown as number,
     );
-    map.setLayoutProperty("ta-route-line", "visibility", isFeatured ? "none" : "visible");
+    map.setLayoutProperty("ta-route-line", "visibility", isWorld ? "none" : "visible");
   }
   if (map.getLayer("ta-route-casing")) {
     map.setPaintProperty("ta-route-casing", "line-color", pal.casing);
-    map.setLayoutProperty("ta-route-casing", "visibility", isFeatured ? "none" : "visible");
+    map.setLayoutProperty("ta-route-casing", "visibility", isWorld ? "none" : "visible");
   }
   // World marker + cluster layers: only in the all-trails world view. The
   // featured view shows a single highlighted trace instead.

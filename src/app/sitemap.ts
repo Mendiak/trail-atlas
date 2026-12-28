@@ -16,7 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const newest = catalog.routes.reduce(
     (latest, route) => (route.updatedAt > latest ? route.updatedAt : latest),
-    catalog.generatedAt,
+    catalog.routes[0]?.updatedAt ?? catalog.generatedAt,
   );
 
   return [
@@ -32,6 +32,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(newest),
       changeFrequency: "yearly",
       priority: 0.4,
+    },
+    {
+      url: absoluteUrl("/privacy"),
+      lastModified: new Date(newest),
+      changeFrequency: "yearly",
+      priority: 0.2,
     },
   ];
 }

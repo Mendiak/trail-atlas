@@ -30,7 +30,7 @@ const ENDPOINTS = [
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const UA = "TrailAtlasData/0.3 (multi-route hiking atlas; POI extract)";
 
-async function overpass(query, { retries = 8, timeoutMs = 200000 } = {}) {
+async function overpass(query, { retries = 8, timeoutMs = 300000 } = {}) {
   let lastErr;
   for (let attempt = 0; attempt < retries; attempt++) {
     const endpoint = ENDPOINTS[attempt % ENDPOINTS.length];
@@ -57,11 +57,12 @@ async function overpass(query, { retries = 8, timeoutMs = 200000 } = {}) {
   throw lastErr;
 }
 
-/** [s, w, n, e] bbox of every member geometry in the route's relation files, slightly padded. */
-function routeBbox(slug) {
+/** [s, w, n, e] bbox and all member coordinates of the route's relation files. */
+function routeGeometry(slug) {
   const cfg = ROUTES[slug];
   const files = cfg.mainParts ? cfg.mainParts.map((p) => p.file) : [cfg.mainFile];
   let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+  const points = [];
   for (const f of files) {
     const p = path.join(extraDir, `${f}.json`);
     if (!fs.existsSync(p)) continue;
@@ -73,19 +74,47 @@ function routeBbox(slug) {
         if (pt.lon > e) e = pt.lon;
         if (pt.lat < s) s = pt.lat;
         if (pt.lat > n) n = pt.lat;
+        points.push([pt.lon, pt.lat]);
       }
     }
   }
   if (!Number.isFinite(w)) return null;
   const pad = 0.02;
-  return [s - pad, w - pad, n + pad, e + pad]; // Overpass order: south, west, north, east
+  return { bb: [s - pad, w - pad, n + pad, e + pad], points }; // Overpass order: south, west, north, east
 }
 
-function queries(slug) {
-  const bb = routeBbox(slug)?.join(",");
+/** Split a [s, w, n, e] bbox into tiles no wider/taller than maxSpan degrees,
+ *  keeping only tiles that contain (or are close to) the route geometry so
+ *  long routes do not query entire empty bounding boxes. */
+function bboxTiles(bb, points, maxSpan = 1.5) {
+  if (!bb) return [];
+  const [s, w, n, e] = bb;
+  const nx = Math.max(1, Math.ceil((e - w) / maxSpan));
+  const ny = Math.max(1, Math.ceil((n - s) / maxSpan));
+  const dx = (e - w) / nx, dy = (n - s) / ny;
+  const pad = 0.005;
+  const out = [];
+  for (let iy = 0; iy < ny; iy++) {
+    for (let ix = 0; ix < nx; ix++) {
+      const tile = [s + iy * dy - pad, w + ix * dx - pad, s + (iy + 1) * dy + pad, w + (ix + 1) * dx + pad];
+      if (!points || points.length === 0) { out.push(tile); continue; }
+      // Include the tile when any route vertex is inside it (with a small
+      // margin so POIs within the corridor just across a tile edge are found).
+      let hit = false;
+      const cs = tile[0] + pad - 0.05, cw = tile[1] + pad - 0.05, cn = tile[2] - pad + 0.05, ce = tile[3] - pad + 0.05;
+      for (const [lon, lat] of points) {
+        if (lon >= cw && lon <= ce && lat >= cs && lat <= cn) { hit = true; break; }
+      }
+      if (hit) out.push(tile);
+    }
+  }
+  return out;
+}
+
+function queries(bb) {
   if (!bb) return {};
   return {
-    points: `[out:json][timeout:240];
+    points: `[out:json][timeout:300];
 (
   node["natural"="peak"](${bb});
   node["natural"="saddle"](${bb});
@@ -110,7 +139,7 @@ out center;`,
     rivers: `[out:json][timeout:180];
 way["waterway"="river"]["name"](${bb});
 out geom;`,
-    protected: `[out:json][timeout:240];
+    protected: `[out:json][timeout:300];
 (
   relation["boundary"="protected_area"](${bb});
   relation["boundary"="national_park"](${bb});
@@ -133,8 +162,14 @@ const slugs = ROUTE_ORDER.filter((s) => s !== "gr11" && (wanted.length === 0 || 
 for (const slug of slugs) {
   const dir = path.join(outRoot, slug);
   fs.mkdirSync(dir, { recursive: true });
-  const qs = queries(slug);
-  for (const [layer, q] of Object.entries(qs)) {
+  const geom = routeGeometry(slug);
+  const tiles = bboxTiles(geom?.bb, geom?.points);
+  if (tiles.length === 0) {
+    console.log(`${slug}: no geometry bbox - skipped`);
+    continue;
+  }
+  const layerTemplates = queries("BBOX");
+  for (const layer of Object.keys(layerTemplates)) {
     if (only && !only.includes(layer)) continue;
     const file = path.join(dir, `${layer}.json`);
     if (fs.existsSync(file) && !force) {
@@ -142,11 +177,18 @@ for (const slug of slugs) {
       console.log(`${slug}/${layer}: cached (${j.elements.length})`);
       continue;
     }
-    process.stdout.write(`${slug}/${layer}: fetching… `);
+    process.stdout.write(`${slug}/${layer}: fetching ${tiles.length} tile(s)… `);
     try {
-      const j = await overpass(q);
-      fs.writeFileSync(file, JSON.stringify(j));
-      console.log(`${j.elements.length} elements`);
+      const merged = new Map();
+      for (const tile of tiles) {
+        const q = queries(tile.join(","))[layer];
+        const j = await overpass(q);
+        for (const el of j.elements || []) merged.set(`${el.type}/${el.id}`, el);
+        await sleep(500);
+      }
+      const out = { elements: [...merged.values()] };
+      fs.writeFileSync(file, JSON.stringify(out));
+      console.log(`${out.elements.length} elements`);
     } catch (e) {
       console.log(`FAILED ${e.message.slice(0, 100)}`);
     }

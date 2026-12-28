@@ -515,6 +515,145 @@ export function simplify(coords, toleranceM) {
   return out;
 }
 
+/**
+ * Extract a simple continuous path through a messy route relation whose way
+ * graph contains parallel variants/branches (e.g. the Lycian Way relation).
+ * The route is routed by shortest distance along the relation's own mapped
+ * ways through an ordered list of waypoints (typically major trail towns),
+ * avoiding Eulerian backtracking along side branches.
+ */
+export function shortestPathInRelation(
+  rel,
+  waypoints,
+  { snapM = 60, excludeRoles = VARIANT_ROLES } = {},
+) {
+  const members = (rel.members || []).filter(
+    (m) =>
+      m.type === "way" &&
+      Array.isArray(m.geometry) &&
+      m.geometry.length > 1 &&
+      !excludeRoles.has(String(m.role || "").trim().toLowerCase()),
+  );
+  const ways = members.map((m) => m.geometry.map((p) => [p.lon, p.lat]));
+  const n = ways.length;
+  if (!n) return { coords: [], memberCount: 0, droppedLengthM: 0 };
+  const parent = Array.from({ length: n * 2 }, (_, i) => i);
+  const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+  const union = (a, b) => {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+  const ep = (i, e) => (e === 0 ? ways[i][0] : ways[i][ways[i].length - 1]);
+  const key = (p) => `${Math.round(p[0] * 1000)},${Math.round(p[1] * 1000)}`;
+  const buckets = new Map();
+  for (let i = 0; i < n; i++) {
+    for (const e of [0, 1]) {
+      const k = key(ep(i, e));
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(i * 2 + e);
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    for (const e of [0, 1]) {
+      const p = ep(i, e);
+      const cx = Math.round(p[0] * 1000), cy = Math.round(p[1] * 1000);
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const arr = buckets.get(`${cx + dx},${cy + dy}`);
+          if (!arr) continue;
+          for (const j of arr) {
+            if (haversine(p, ep(Math.floor(j / 2), j % 2)) <= snapM) union(i * 2 + e, j);
+          }
+        }
+      }
+    }
+  }
+  const rootToNode = new Map();
+  const nodeCoord = [];
+  const nodeOf = (i, e) => {
+    const r = find(i * 2 + e);
+    if (!rootToNode.has(r)) {
+      rootToNode.set(r, nodeCoord.length);
+      nodeCoord.push(ep(i, e));
+    }
+    return rootToNode.get(r);
+  };
+  const edges = [];
+  for (let i = 0; i < n; i++) {
+    const a = nodeOf(i, 0), b = nodeOf(i, 1);
+    if (a !== b) edges.push({ a, b, wi: i, w: lineLength(ways[i]) });
+  }
+  const adj = Array.from({ length: nodeCoord.length }, () => []);
+  edges.forEach((e, idx) => {
+    adj[e.a].push(idx);
+    adj[e.b].push(idx);
+  });
+  const nearestNode = ([lon, lat]) => {
+    let bi = -1, bd = Infinity;
+    for (let i = 0; i < nodeCoord.length; i++) {
+      const d = haversine(nodeCoord[i], [lon, lat]);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return bi;
+  };
+  const legPath = (s, t) => {
+    if (s === t) return [];
+    const dist = new Array(nodeCoord.length).fill(Infinity);
+    const prevE = new Int32Array(nodeCoord.length).fill(-1);
+    const prevN = new Int32Array(nodeCoord.length).fill(-1);
+    const done = new Uint8Array(nodeCoord.length);
+    dist[s] = 0;
+    for (let iter = 0; iter < nodeCoord.length; iter++) {
+      let u = -1, best = Infinity;
+      for (let i = 0; i < nodeCoord.length; i++) {
+        if (!done[i] && dist[i] < best) { best = dist[i]; u = i; }
+      }
+      if (u < 0) break;
+      done[u] = 1;
+      if (u === t) break;
+      for (const ei of adj[u]) {
+        const e = edges[ei];
+        const v = e.a === u ? e.b : e.a;
+        const nd = dist[u] + e.w;
+        if (nd < dist[v]) { dist[v] = nd; prevE[v] = ei; prevN[v] = u; }
+      }
+    }
+    if (!Number.isFinite(dist[t])) {
+      throw new Error(`no mapped path between graph nodes (${s} -> ${t})`);
+    }
+    const used = [];
+    let cur = t;
+    while (cur !== s) {
+      if (prevE[cur] === -1) break;
+      used.push(prevE[cur]);
+      cur = prevN[cur];
+    }
+    used.reverse();
+    return used;
+  };
+  const usedAll = [];
+  for (let w = 1; w < waypoints.length; w++) {
+    const s = nearestNode(waypoints[w - 1]);
+    const t = nearestNode(waypoints[w]);
+    if (s < 0 || t < 0) throw new Error("waypoint outside route graph");
+    for (const ei of legPath(s, t)) usedAll.push(ei);
+  }
+  const coords = [];
+  for (const ei of usedAll) {
+    const e = edges[ei];
+    let pts = ways[e.wi];
+    if (coords.length) {
+      const tail = coords[coords.length - 1];
+      if (haversine(tail, pts[0]) > haversine(tail, pts[pts.length - 1])) pts = pts.slice().reverse();
+    }
+    for (const p of pts) {
+      const last = coords[coords.length - 1];
+      if (!last || last[0] !== p[0] || last[1] !== p[1]) coords.push(p);
+    }
+  }
+  return { coords, memberCount: n, droppedLengthM: 0, usedEdges: usedAll.length };
+}
+
 export function round(n, digits = 0) {
   const f = 10 ** digits;
   return Math.round(n * f) / f;

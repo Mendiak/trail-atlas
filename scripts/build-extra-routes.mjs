@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   assembleRelation, bbox, haversine, lineLength, round, resample, simplify, sliceByDistance,
+  shortestPathInRelation,
 } from "./lib/geo.mjs";
 import { DATASET_LABELS, ROUTE_ORDER, ROUTES, cleanVariantName } from "./routes.config.mjs";
 
@@ -27,6 +28,8 @@ fs.mkdirSync(interDir, { recursive: true });
 
 const SPACING = 100;
 const SNAP_LIMIT_M = 20;
+const GEOMETRY_ONLY = process.env.GEOMETRY_ONLY === "1";
+const ELEV_ONLY = process.env.ELEV_ONLY === "1";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const DIFFICULTY_LABEL = { 1: "Easy", 2: "Moderate", 3: "Demanding", 4: "Very demanding", 5: "Severe" };
@@ -95,10 +98,29 @@ function assembleMain(cfg) {
   const coords = [];
   const gaps = [];
   const rels = [];
+  const partInfo = [];
   let droppedLengthM = 0, duplicatedEdges = 0, memberCount = 0;
   for (const part of parts) {
     let rel, a;
-    if (part.way) {
+    if (part.synthetic) {
+      // Synthetic straight connector (e.g. a required ferry link) defined in
+      // the route config as { synthetic: "id", coords: [[lon, lat], ...] }.
+      const syn = part.synthetic;
+      rel = {
+        id: `synthetic-${syn.id || "link"}`,
+        way: true,
+        synthetic: true,
+        tags: {
+          name: syn.name || "Connector",
+          from: part.label?.from || syn.from || "",
+          to: part.label?.to || syn.to || "",
+        },
+      };
+      a = {
+        coords: (syn.coords || []).map((c) => [c[0], c[1]]),
+        droppedLengthM: 0, duplicatedEdges: 0, memberCount: 0,
+      };
+    } else if (part.way) {
       // A single member way fetched on its own (appended as an extra trail leg).
       const w = loadWay(part.file);
       if (!w) {
@@ -113,13 +135,39 @@ function assembleMain(cfg) {
         if (cfg.mainParts) throw new Error(`missing relation file ${part.file}.json`);
         return null;
       }
-      a = assembleRelation(rel, {
-        joinComponents: cfg.joinComponents === true,
-        chain: part.chain || cfg.mainChain || null,
-      });
+      if (cfg.pathExtract && !part.chain) {
+        const pe = cfg.pathExtract;
+        const extracted = shortestPathInRelation(
+          rel,
+          pe.waypoints || [pe.from, pe.to],
+          { snapM: pe.snapM || 60 },
+        );
+        a = {
+          coords: extracted.coords,
+          droppedLengthM: 0,
+          duplicatedEdges: 0,
+          memberCount: extracted.memberCount,
+          gaps: [],
+        };
+      } else {
+        a = assembleRelation(rel, {
+          joinComponents: part.joinComponents ?? (cfg.joinComponents === true),
+          chain: part.chain || cfg.mainChain || null,
+          pruneSpurs: part.pruneSpurs ?? (cfg.pruneSpurs === true),
+        });
+      }
     }
     rels.push(rel);
     if (part.reverse) a.coords.reverse();
+    if (a.coords.length) {
+      partInfo.push({
+        start: a.coords[0],
+        end: a.coords[a.coords.length - 1],
+        rel,
+        part,
+        droppedLengthM: a.droppedLengthM || 0,
+      });
+    }
     if (Array.isArray(a.gaps)) {
       for (const g of a.gaps) {
         gaps.push(part.reverse ? { fromCoord: g.toCoord, toCoord: g.fromCoord, distanceM: g.distanceM } : g);
@@ -139,15 +187,15 @@ function assembleMain(cfg) {
     duplicatedEdges += a.duplicatedEdges || 0;
     memberCount += a.memberCount || 0;
   }
-  return { coords, gaps, droppedLengthM, duplicatedEdges, memberCount, rels };
+  return { coords, gaps, droppedLengthM, duplicatedEdges, memberCount, rels, partInfo };
 }
 
 // ---------------------------------------------------------------- elevation
 
-async function fetchElevations(slug, dataset, samples) {
-  const cacheFile = path.join(rawDir, `extra-elev-${slug}-${dataset}-${SPACING}m.json`);
-  const cacheKey = `${slug}:${dataset}:${SPACING}:${samples.length}:${samples[0].lon.toFixed(3)},${samples[0].lat.toFixed(3)}`;
-  let cache = { key: cacheKey, dataset, spacingM: SPACING, count: samples.length, elevations: [] };
+async function fetchElevations(slug, dataset, samples, spacingM = SPACING) {
+  const cacheFile = path.join(rawDir, `extra-elev-${slug}-${dataset}-${spacingM}m.json`);
+  const cacheKey = `${slug}:${dataset}:${spacingM}:${samples.length}:${samples[0].lon.toFixed(3)},${samples[0].lat.toFixed(3)}`;
+  let cache = { key: cacheKey, dataset, spacingM, count: samples.length, elevations: [] };
   if (fs.existsSync(cacheFile)) {
     const prev = JSON.parse(fs.readFileSync(cacheFile, "utf8"));
     if (prev.key === cacheKey) cache = prev;
@@ -202,12 +250,92 @@ async function fetchElevations(slug, dataset, samples) {
  * occurrence that follows the previous stop); the first and last boundary are
  * always the route start and end.
  */
+function parsePartLabel(rel, plan, index, part = null) {
+  const explicit = part?.label;
+  if (explicit) return { from: explicit.from || null, to: explicit.to || null, name: explicit.name || null };
+  const t = rel?.tags || {};
+  let from = t.from || null;
+  let to = t.to || null;
+  if (!from || !to) {
+    const name = t.name || "";
+    // Shikoku Henro relations: 四国遍路 1番札所霊山寺~2番札所極楽寺
+    let m = name.match(/(\d+)番札所(.+?)~(\d+)番札所(.+)/);
+    if (m) {
+      from = from || `${m[1]}. ${m[2]}`;
+      to = to || `${m[3]}. ${m[4]}`;
+    } else {
+      // Te Araroa leaf relations: "Te Araroa - 01 Northland - a Cape Reinga to Ahipara"
+      m = name.match(/ - [a-z] (.+?) to (.+)$/);
+      if (m) {
+        from = from || m[1].trim();
+        to = to || m[2].trim();
+      }
+    }
+  }
+  return { from, to, name: null };
+}
+
 function buildStages(cfg, ctx) {
   const plan = cfg.stagesPlan;
-  if (!plan || !Array.isArray(plan.stops) || plan.stops.length < 2) return null;
-  const { slug, samples, eleDisplay, eleSmooth5, coords, rels } = ctx;
+  if (!plan) return null;
+  const partsMode = plan.mode === "parts";
+  if (!partsMode && (!Array.isArray(plan.stops) || plan.stops.length < 2)) return null;
+  const { slug, samples, eleDisplay, eleSmooth5, coords, rels, partInfo } = ctx;
   const n = samples.length;
-  const stops = plan.stops;
+  let stops;
+  let partLabels = null;
+  if (partsMode) {
+    if (!partInfo || partInfo.length < 1) return null;
+    const baseLabels = partInfo.map((p, i) => parsePartLabel(p.rel, plan, i, p.part));
+    const groupSizes = Array.isArray(plan.groupSizes) ? plan.groupSizes : partInfo.map(() => 1);
+    const groupSum = groupSizes.reduce((a, b) => a + b, 0);
+    if (groupSum !== partInfo.length) {
+      throw new Error(`stagesPlan.groupSizes sums to ${groupSum} but main route has ${partInfo.length} parts`);
+    }
+    partLabels = [];
+    const groupRanges = [];
+    let pi = 0;
+    for (let g = 0; g < groupSizes.length; g++) {
+      const size = groupSizes[g];
+      const start = pi, end = pi + size - 1;
+      groupRanges.push([start, end]);
+      const explicit = plan.partLabels?.[g];
+      let label;
+      if (explicit) {
+        label = {
+          from: explicit.from || null,
+          to: explicit.to || null,
+          name: explicit.name || plan.partNames?.[g] || null,
+        };
+      } else {
+        label = {
+          from: baseLabels[start].from,
+          to: baseLabels[end].to,
+          name: plan.partNames?.[g] || (size === 1 ? baseLabels[start].name : null),
+        };
+      }
+      const override = plan.partLabelOverrides?.[g + 1];
+      if (override) {
+        if (override.from) label.from = override.from;
+        if (override.to) label.to = override.to;
+        if (override.name) label.name = override.name;
+      }
+      partLabels.push(label);
+      pi += size;
+    }
+    const planStops = plan.stopNames || [];
+    stops = [];
+    for (let g = 0; g < groupRanges.length; g++) {
+      const [start, end] = groupRanges[g];
+      const label = partLabels[g];
+      const fromName = label.from || planStops[g] || `Part ${start + 1} start`;
+      const toName = label.to || planStops[g + 1] || `Part ${end + 1} end`;
+      if (g === 0) stops.push({ name: fromName, at: partInfo[start].start });
+      stops.push({ name: toName, at: partInfo[end].end });
+    }
+  } else {
+    stops = plan.stops;
+  }
   const total = samples[n - 1].dist;
 
   const boundary = [0];
@@ -249,10 +377,13 @@ function buildStages(cfg, ctx) {
     const r = regions.find((x) => num <= x.to);
     return r || { region: cfg.countries[0], label: cfg.countries.join(" · ") };
   };
-  const relLabel = rels.map((r) => (r.way ? `way ${r.id}` : `relation ${r.id}`)).join(", ");
+  const relLabel =
+    rels.length > 8
+      ? `${rels.length} mapped relation sections${cfg.osmRootId ? ` of superroute ${cfg.osmRootId}` : ""}`
+      : rels.map((r) => (r.way ? `way ${r.id}` : `relation ${r.id}`)).join(", ");
   const stageSource =
     plan.source === "osm-relations"
-      ? `OpenStreetMap (ODbL) - stage relations ${rels.map((r) => r.id).join(", ")}`
+      ? `OpenStreetMap (ODbL) - mapped stage relations${rels.length > 8 ? ` (${rels.length} sections${cfg.osmRootId ? ` of superroute ${cfg.osmRootId}` : ""})` : ` ${rels.map((r) => r.id).join(", ")}`}`
       : `OpenStreetMap (ODbL) - ${relLabel}`;
 
   const stages = [];
@@ -269,14 +400,23 @@ function buildStages(cfg, ctx) {
     const stageCoords = sliceByDistance(coords, s0.dist, s1.dist);
     const region = regionFor(k + 1);
     if (distM < 800) console.warn(`  ! ${slug}: stage ${k + 1} is only ${distM} m long`);
+    let fromName = stops[k].name;
+    let toName = stops[k + 1].name;
+    let stageName = `${fromName} → ${toName}`;
+    if (partsMode && partLabels?.[k]) {
+      const label = partLabels[k];
+      fromName = label.from || fromName;
+      toName = label.to || toName;
+      stageName = label.name || `${fromName} → ${toName}`;
+    }
     stages.push({
       id: `${slug}-stage-${String(k + 1).padStart(2, "0")}`,
       routeId: slug,
       number: k + 1,
       officialCode: stops[k + 1]?.code || "",
-      name: `${stops[k].name} → ${stops[k + 1].name}`,
-      from: stops[k].name,
-      to: stops[k + 1].name,
+      name: stageName,
+      from: fromName,
+      to: toName,
       region: region.region,
       regionLabel: region.label,
       start: [round(s0.lon, 5), round(s0.lat, 5)],
@@ -420,15 +560,46 @@ function buildPois(slug, { samples, sampleStage, hasStages, eleDisplay }) {
     lake: 2000, water: 300, transport: 1500, river: 1500,
   };
 
-  function nearestSample(lon, lat) {
-    let best = Infinity, bi = 0;
+  // Spatial hash of the route samples (~2 km cells). Points farther than the
+  // widest corridor radius (2.5 km) are rejected without scanning every sample,
+  // which keeps POI building fast on multi-thousand-kilometre routes.
+  const GRID = 0.02;
+  const grid = new Map();
+  for (let i = 0; i < samples.length; i++) {
+    const key = `${Math.floor(samples[i].lon / GRID)},${Math.floor(samples[i].lat / GRID)}`;
+    let arr = grid.get(key);
+    if (!arr) { arr = []; grid.set(key, arr); }
+    arr.push(i);
+  }
+  function nearestSample(lon, lat, full = false) {
+    let best = Infinity, bi = -1;
     const kx = Math.cos((lat * Math.PI) / 180) * 111320;
-    for (let i = 0; i < samples.length; i++) {
-      const dx = (samples[i].lon - lon) * kx;
-      const dy = (samples[i].lat - lat) * 110540;
-      const d = dx * dx + dy * dy;
-      if (d < best) { best = d; bi = i; }
+    const ky = 110540;
+    const gx = Math.floor(lon / GRID), gy = Math.floor(lat / GRID);
+    const R = 2500; // widest MAX_OFFSET below
+    const rLat = Math.max(1, Math.ceil(R / (GRID * ky)));
+    const rLon = Math.max(1, Math.ceil(R / (GRID * kx)));
+    for (let dy = -rLat; dy <= rLat; dy++) {
+      for (let dx = -rLon; dx <= rLon; dx++) {
+        const arr = grid.get(`${gx + dx},${gy + dy}`);
+        if (!arr) continue;
+        for (const i of arr) {
+          const ddx = (samples[i].lon - lon) * kx;
+          const ddy = (samples[i].lat - lat) * ky;
+          const d = ddx * ddx + ddy * ddy;
+          if (d < best) { best = d; bi = i; }
+        }
+      }
     }
+    if (bi < 0 && full) {
+      for (let i = 0; i < samples.length; i++) {
+        const ddx = (samples[i].lon - lon) * kx;
+        const ddy = (samples[i].lat - lat) * ky;
+        const d = ddx * ddx + ddy * ddy;
+        if (d < best) { best = d; bi = i; }
+      }
+    }
+    if (bi < 0) return { index: -1, distanceM: Infinity, distM: 0, stage: 0 };
     return {
       index: bi,
       distanceM: Math.sqrt(best),
@@ -462,7 +633,7 @@ function buildPois(slug, { samples, sampleStage, hasStages, eleDisplay }) {
         stage: ns.stage,
         distM: Math.round(ns.distM),
         offsetM: Math.round(ns.distanceM),
-        description: extra.description || null,
+        description: extra.description || tag(el, "description") || null,
         osm: `${el.type}/${el.id}`,
         ref: el.tags?.ref || null,
         wikidata: el.tags?.wikidata || null,
@@ -551,6 +722,13 @@ function buildPois(slug, { samples, sampleStage, hasStages, eleDisplay }) {
   }
 
   // Protected areas (polygons kept only when they touch or contain the route)
+  let rbW = Infinity, rbS = Infinity, rbE = -Infinity, rbN = -Infinity;
+  for (const s of samples) {
+    if (s.lon < rbW) rbW = s.lon;
+    if (s.lon > rbE) rbE = s.lon;
+    if (s.lat < rbS) rbS = s.lat;
+    if (s.lat > rbN) rbN = s.lat;
+  }
   for (const el of read("protected")) {
     const name = tag(el, "name");
     if (!name) continue;
@@ -559,12 +737,23 @@ function buildPois(slug, { samples, sampleStage, hasStages, eleDisplay }) {
     const outer = rings.map((r) => r[0]);
     let touches = false;
     for (const ring of outer) {
+      let rW = Infinity, rS = Infinity, rE = -Infinity, rN = -Infinity;
+      for (const [lon, lat] of ring) {
+        if (lon < rW) rW = lon;
+        if (lon > rE) rE = lon;
+        if (lat < rS) rS = lat;
+        if (lat > rN) rN = lat;
+      }
+      if (rE < rbW - 0.03 || rW > rbE + 0.03 || rN < rbS - 0.03 || rS > rbN + 0.03) continue;
       for (let i = 0; i < samples.length && !touches; i += 8) {
-        if (pointInRing(samples[i].lon, samples[i].lat, ring)) touches = true;
+        const s = samples[i];
+        if (s.lon < rW || s.lon > rE || s.lat < rS || s.lat > rN) continue;
+        if (pointInRing(s.lon, s.lat, ring)) touches = true;
       }
       if (!touches) {
         const thin = simplify(ring, 60);
         for (const v of thin) {
+          if (v[0] < rW || v[0] > rE || v[1] < rS || v[1] > rN) continue;
           const ns = nearestSample(v[0], v[1]);
           if (ns.distanceM <= 1500) { touches = true; break; }
         }
@@ -575,7 +764,7 @@ function buildPois(slug, { samples, sampleStage, hasStages, eleDisplay }) {
     const allCoords = outer.flat();
     const c = featureCenter({ ...el, center: undefined, geometry: allCoords.map(([lon, lat]) => ({ lon, lat })) });
     if (!c) continue;
-    const ns = nearestSample(c[0], c[1]);
+    const ns = nearestSample(c[0], c[1], true);
     const id = `osm-${el.type}-${el.id}`;
     if (seen.has(id)) continue;
     seen.add(id);
@@ -617,7 +806,7 @@ async function buildRoute(slug) {
     console.log(`- ${slug}: missing ${cfg.mainFile}.json - skipped`);
     return false;
   }
-  const { coords, gaps, rels } = assembled;
+  const { coords, gaps, rels, partInfo } = assembled;
   const rel = rels[0];
   console.log(`Building ${slug}: ${rel.tags?.name || cfg.name}`);
   const lengthKm = lineLength(coords) / 1000;
@@ -628,8 +817,13 @@ async function buildRoute(slug) {
     `  from [${coords[0][1].toFixed(4)}, ${coords[0][0].toFixed(4)}] → to [${coords[coords.length - 1][1].toFixed(4)}, ${coords[coords.length - 1][0].toFixed(4)}]`,
   );
 
-  const { samples } = resample(coords, SPACING);
-  const rawEle = await fetchElevations(slug, cfg.dataset, samples);
+  const spacingM = cfg.spacingM || SPACING;
+  const { samples } = resample(coords, spacingM);
+  const rawEle = GEOMETRY_ONLY ? samples.map(() => 0) : await fetchElevations(slug, cfg.dataset, samples, spacingM);
+  if (ELEV_ONLY) {
+    console.log(`  [elevation cached] ${slug}: ${samples.length} samples at ${spacingM} m`);
+    return true;
+  }
   // clean
   const clean = rawEle.map((v) => (typeof v === "number" && v > -50 && v < 9000 ? v : null));
   for (let i = 0; i < clean.length; i++) {
@@ -640,7 +834,8 @@ async function buildRoute(slug) {
     if (a1 >= 0 && b1 < clean.length) clean[i] = clean[a1] + ((clean[b1] - clean[a1]) * (i - a1)) / (b1 - a1);
     else clean[i] = a1 >= 0 ? clean[a1] : clean[b1] ?? 0;
   }
-  const eleS5 = rough(clean, 5);
+  const smoothW = Math.max(3, Math.round(500 / spacingM) | 1);
+  const eleS5 = rough(clean, smoothW);
   const eleDisplay = rough(clean, 3);
   const gl = gainLoss(eleS5);
   const totalDistM = samples[samples.length - 1].dist;
@@ -677,7 +872,7 @@ async function buildRoute(slug) {
   }
 
   // Stages
-  const stageCtx = { slug, samples, eleDisplay, eleSmooth5: eleS5, coords, rels };
+  const stageCtx = { slug, samples, eleDisplay, eleSmooth5: eleS5, coords, rels, partInfo };
   const built = buildStages(cfg, stageCtx);
   const stages = built ? built.stages : [];
   const sampleStage = built ? built.sampleStage : new Array(samples.length).fill(0);
@@ -689,7 +884,7 @@ async function buildRoute(slug) {
   {
     const seenLm = new Set();
     for (const lm of passLandmarks) {
-      if (lm.elevationM == null) lm.elevationM = Math.round(eleDisplay[Math.round(lm.distM / SPACING)] ?? 0);
+      if (lm.elevationM == null) lm.elevationM = Math.round(eleDisplay[Math.min(samples.length - 1, Math.round(lm.distM / spacingM))] ?? 0);
       const k = `${lm.name}@${lm.distM}`;
       if (!seenLm.has(k)) { seenLm.add(k); landmarks.push(lm); }
     }
@@ -761,11 +956,15 @@ async function buildRoute(slug) {
       byRegion: [],
     },
     valueType: "calculated",
-    valueNote: `Distance is calculated from OpenStreetMap route geometry. Elevation gain, loss and extrema are calculated from ${ds.short} sampled every 100 m and smoothed over 500 m; they are estimates, not official figures.`,
+    valueNote: `Distance is calculated from OpenStreetMap route geometry. Elevation gain, loss and extrema are calculated from ${ds.short} sampled every ${spacingM} m and smoothed over ${Math.round(spacingM * smoothW)} m; they are estimates, not official figures.`,
     sources: [
       {
-        name: `OpenStreetMap - ${rel.tags?.name || cfg.name} (${rels.map((r) => (r.way ? `way ${r.id}` : `relation ${r.id}`)).join(", ")})`,
-        url: `https://www.openstreetmap.org/${rel.way ? "way" : "relation"}/${rel.id}`,
+        name: `OpenStreetMap - ${cfg.osmName || rel.tags?.name || cfg.name} (${
+          rels.length > 8 || cfg.osmRootId
+            ? `${rels.length} mapped relation section${rels.length === 1 ? "" : "s"}${cfg.osmRootId ? ` of superroute ${cfg.osmRootId}` : ""}`
+            : rels.map((r) => (r.way ? `way ${r.id}` : `relation ${r.id}`)).join(", ")
+        })`,
+        url: `https://www.openstreetmap.org/${rel.way ? "way" : "relation"}/${cfg.osmRootId || rel.id}`,
         license: "ODbL 1.0",
         accessed: new Date().toISOString().slice(0, 10),
       },
@@ -795,15 +994,27 @@ async function buildRoute(slug) {
 
   const profile = {
     routeId: slug,
-    spacingM: SPACING,
+    spacingM,
     totalDistanceM: Math.round(totalDistM),
     elevationSource: ds.full,
-    smoothing: "3-sample moving average for display, 5-sample (500 m) for ascent/descent",
+    smoothing: `3-sample moving average for display, ${smoothW}-sample (${Math.round(spacingM * smoothW)} m) for ascent/descent`,
     samples: samples.map((sm, i) => [Math.round(sm.dist), Math.round(eleDisplay[i]), sampleStage[i], round(sm.lon, 4), round(sm.lat, 4)]),
     stageBounds: built ? built.stageBounds : [],
     landmarks,
   };
 
+  if (GEOMETRY_ONLY) {
+    console.log(
+      `  [geometry only] ${slug}: ${(route.distanceM / 1000).toFixed(1)} km · ${stages.length} stages · ${variants.length} variants · start [${route.start.join(", ")}] end [${route.end.join(", ")}]`,
+    );
+    if (gaps.length) {
+      console.log(`  connector gaps: ${gaps.length}, total ${(gaps.reduce((s, g) => s + g.distanceM, 0) / 1000).toFixed(2)} km`);
+      for (const g of gaps) console.log(`    gap ${(g.distanceM / 1000).toFixed(2)} km from [${g.fromCoord[1].toFixed(3)}, ${g.fromCoord[0].toFixed(3)}] to [${g.toCoord[1].toFixed(3)}, ${g.toCoord[0].toFixed(3)}]`);
+    }
+    const sampleStages = stages.slice(0, 3).map((s) => `${s.name} (${(s.distanceM / 1000).toFixed(1)}km)`);
+    if (sampleStages.length) console.log(`    first stages: ${sampleStages.join(" | ")}`);
+    return true;
+  }
   const outDir = path.join(publicDir, slug);
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, "route.json"), JSON.stringify(route));

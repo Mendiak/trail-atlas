@@ -164,11 +164,14 @@ const BASEMAP: Record<MapTheme, BasemapColors> = {
   },
   dark: {
     // Lift the base off black and let highlights carry the relief: a dark map
-    // still has to read as mountains, not as a flat black sheet.
-    background: "#1d1d1c",
-    hsShadow: "rgba(0, 0, 0, 0.62)",
-    hsHighlight: "rgba(228, 226, 216, 0.36)",
-    hsAccent: "rgba(150, 147, 136, 0.55)",
+    // still has to read as mountains, not as a flat black sheet. Highlights
+    // need a much higher alpha than in light mode to separate sunlit faces
+    // from the near-black base, while the accent stays subtle so it does not
+    // wash the slopes out into flat grey.
+    background: "#20201f",
+    hsShadow: "rgba(0, 0, 0, 0.72)",
+    hsHighlight: "rgba(248, 243, 228, 0.62)",
+    hsAccent: "rgba(130, 127, 116, 0.36)",
     park: "#232720",
     wood: "#21251e",
     grass: "#26251f",
@@ -248,7 +251,7 @@ export function buildMapStyle(theme: MapTheme = "light"): StyleSpecification {
         type: "hillshade",
         source: "terrainDem",
         paint: {
-          "hillshade-exaggeration": theme === "dark" ? 0.95 : 0.82,
+          "hillshade-exaggeration": theme === "dark" ? 1 : 0.82,
           "hillshade-illumination-direction": 315,
           "hillshade-shadow-color": c.hsShadow,
           "hillshade-highlight-color": c.hsHighlight,
@@ -262,7 +265,7 @@ export function buildMapStyle(theme: MapTheme = "light"): StyleSpecification {
         "source-layer": "park",
         paint: {
           "fill-color": c.park,
-          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.35, 10, 0.6],
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.35, 10, theme === "dark" ? 0.36 : 0.6],
         },
       },
       {
@@ -273,7 +276,7 @@ export function buildMapStyle(theme: MapTheme = "light"): StyleSpecification {
         filter: ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "wood"]],
         paint: {
           "fill-color": c.wood,
-          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0, 11, 0.55],
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0, 11, theme === "dark" ? 0.34 : 0.55],
         },
       },
       {
@@ -284,7 +287,7 @@ export function buildMapStyle(theme: MapTheme = "light"): StyleSpecification {
         filter: ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "grass"]],
         paint: {
           "fill-color": c.grass,
-          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0, 11, 0.5],
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0, 11, theme === "dark" ? 0.3 : 0.5],
         },
       },
       {
@@ -295,7 +298,7 @@ export function buildMapStyle(theme: MapTheme = "light"): StyleSpecification {
         filter: ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["==", ["get", "class"], "farmland"]],
         paint: {
           "fill-color": c.farmland,
-          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0, 11, 0.45],
+          "fill-opacity": ["interpolate", ["linear"], ["zoom"], 8, 0, 11, theme === "dark" ? 0.28 : 0.45],
         },
       },
       {
@@ -306,7 +309,7 @@ export function buildMapStyle(theme: MapTheme = "light"): StyleSpecification {
         filter: ["all", ["match", ["geometry-type"], ["MultiPolygon", "Polygon"], true, false], ["in", ["get", "class"], ["literal", ["residential", "commercial", "industrial", "retail"]]]],
         paint: {
           "fill-color": c.residential,
-          "fill-opacity": ["interpolate", ["exponential", 0.6], ["zoom"], 9, 0, 12, 0.55],
+          "fill-opacity": ["interpolate", ["exponential", 0.6], ["zoom"], 9, 0, 12, theme === "dark" ? 0.35 : 0.55],
         },
       },
       {

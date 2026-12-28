@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/copy-maplibre-worker.mjs",
+    "predev": "node scripts/copy-maplibre-worker.mjs && node scripts/build-og.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-maplibre-worker.mjs",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs && node scripts/build-og.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -17,6 +17,7 @@
     "data:routes:pois": "node scripts/fetch-extra-pois.mjs",
     "data:routes:elevation": "node scripts/build-extra-routes.mjs",
     "data:catalog": "node scripts/build-catalog.mjs",
+    "data:og": "node scripts/build-og.mjs --force",
     "data:build": "npm run data:gr11:track && npm run data:gr11:elevation && npm run data:gr11:build && npm run data:routes:pois && npm run data:routes:elevation && npm run data:catalog"
   },
   "dependencies": {
@@ -38,6 +39,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getCatalog } from "@/lib/server-data";
+import { absoluteUrl, SITE_URL } from "@/lib/site";
 
-const title = "About, methodology and sources";
+const title = "About Trail Atlas: methodology and sources";
 const description =
   "How Trail Atlas calculates trail distances, elevation profiles and stage difficulty, which open data sources and licences it uses, and who builds it.";
 
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: "/about" },
+  alternates: { canonical: absoluteUrl("/about") },
   openGraph: {
     title: `${title} · Trail Atlas`,
     description,
-    url: "/about",
+    url: absoluteUrl("/about"),
     type: "website",
     images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Trail Atlas - methodology and sources" }],
   },
@@ -29,9 +30,34 @@ export default function AboutPage() {
   const catalog = getCatalog();
   const newest = catalog.routes.reduce(
     (latest, route) => (route.updatedAt > latest ? route.updatedAt : latest),
-    catalog.generatedAt,
+    catalog.routes[0]?.updatedAt ?? catalog.generatedAt,
   );
   const lastUpdated = new Date(newest).toISOString().slice(0, 10);
+  const pageUrl = absoluteUrl("/about");
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "AboutPage",
+        "@id": `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: "About Trail Atlas: methodology and sources",
+        description,
+        inLanguage: "en",
+        isPartOf: { "@id": `${SITE_URL}/#website` },
+        breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
+        mainEntity: { "@id": `${SITE_URL}/#organization` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${pageUrl}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Trail Atlas", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "About", item: pageUrl },
+        ],
+      },
+    ],
+  };
 
   return (
     <div className="min-h-dvh bg-paper font-sans text-ink antialiased">
@@ -54,9 +80,10 @@ export default function AboutPage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <p className="ta-eyebrow">About Trail Atlas</p>
         <h1 className="mt-2 font-serif text-[42px] leading-[1.03] tracking-[-0.015em] text-ink sm:text-[52px]">
-          An atlas of the world&apos;s great mountain trails
+          About Trail Atlas: methodology and sources
         </h1>
         <p className="mt-4 text-[16px] leading-[1.65] text-muted">
           Trail Atlas is an independent, open-data cartographic project: interactive maps, elevation profiles, stage
@@ -71,8 +98,9 @@ export default function AboutPage() {
           <div className="mt-3 space-y-3 text-[14px] leading-[1.7] text-muted">
             <p>
               <strong className="font-medium text-ink">Route geometry and distance</strong> come from OpenStreetMap
-              route relations (stage relations for the GR 11, main and variant relations for the other trails),
-              stitched into a continuous line and measured in the atlas direction.
+              route relations (stage relations for the GR 11, Kungsleden, Walker&apos;s Haute Route and HRP; main and
+              variant relations for the other trails), stitched into a continuous line and measured in the atlas
+              direction.
             </p>
             <p>
               <strong className="font-medium text-ink">Elevation, ascent and descent</strong> are sampled from public
@@ -205,11 +233,16 @@ export default function AboutPage() {
       </main>
 
       <footer className="border-t border-line bg-card">
-        <div className="mx-auto max-w-3xl px-4 py-6 text-[11.5px] text-faint sm:px-6">
-          <Link href="/" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
-            Trail Atlas
-          </Link>{" "}
-          - interactive atlas of long-distance trails.
+        <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-6 text-[11.5px] text-faint sm:px-6">
+          <p>
+            <Link href="/" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+              Trail Atlas
+            </Link>{" "}
+            - interactive atlas of long-distance trails.{" "}
+            <Link href="/privacy" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+              Privacy &amp; contact
+            </Link>
+          </p>
         </div>
       </footer>
     </div>

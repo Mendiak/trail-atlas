@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import AnalyticsConsent from "@/components/AnalyticsConsent";
+import { absoluteUrl, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const title = "Trail Atlas - Interactive atlas of long-distance trails";
 const description =
-  "Interactive maps, elevation profiles, stages and statistics for 22 great mountain trails, from the GR 11 to New Zealand's Great Walks.";
+  "Interactive maps, elevation profiles, stages and statistics for 24 great mountain trails, from the GR 11 to New Zealand's Great Walks.";
 const ogImage = {
   url: "/og-image.png",
   width: 1200,
@@ -21,14 +22,17 @@ export const metadata: Metadata = {
   },
   description,
   applicationName: SITE_NAME,
+  verification: {
+    google: "YQRsFuAu9kLLD9W473-R49ZQyvsYI7rhe6cfmgxsOvs",
+  },
   authors: [{ name: "Mikel Aramendia", url: "https://mendiak.github.io/portfolio/" }],
   creator: "Mikel Aramendia",
   publisher: SITE_NAME,
-  alternates: { canonical: "/" },
+  alternates: { canonical: absoluteUrl("/") },
   openGraph: {
     title,
     description,
-    url: "/",
+    url: absoluteUrl("/"),
     siteName: SITE_NAME,
     type: "website",
     locale: "en_US",
@@ -108,7 +112,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <AnalyticsConsent />
+      </body>
     </html>
   );
 }

@@ -4,7 +4,7 @@
 
 ![Trail Atlas - long-distance trails, one atlas](public/og-image.png)
 
-**Live site:** [trail-atlas.vercel.app](https://trail-atlas.vercel.app) · **Methodology:** [About](https://trail-atlas.vercel.app/about) · **Data notes:** [docs/data.md](docs/data.md)
+**Live site:** [trailatlas.vercel.app](https://trailatlas.vercel.app) · **Methodology:** [About](https://trailatlas.vercel.app/about) · **Data notes:** [docs/data.md](docs/data.md)
 
 Trail Atlas is a static, open-data atlas. Every documented trail gets an interactive map, an elevation profile, stage breakdowns, points of interest and calculated statistics. Everything is generated from OpenStreetMap geometry and public elevation models, and every figure can be traced back to its source.
 
@@ -19,11 +19,13 @@ Trail Atlas is a static, open-data atlas. Every documented trail gets an interac
 | **GR 20 · Corsica** | Europe · France | 184.2 km | 10,710 m | 2,567 m | 16 · 2 |
 | **Alta Via 1 · Dolomites** | Europe · Italy | 118.2 km | 6,450 m | 2,569 m | 8 |
 | **AV2 · Alta Via 2** | Europe · Italy | 178.1 km | 11,850 m | 2,943 m | 14 |
+| **Walker's Haute Route · Chamonix to Zermatt** | Europe · France, Switzerland | 213.7 km | 12,940 m | 2,954 m | 14 · 6 |
+| **HRP · Haute Randonnée Pyrénéenne** | Europe · France, Spain, Andorra | 761.1 km | 40,330 m | 2,954 m | 41 · 58 |
 | **Machame Route · Kilimanjaro** | Africa · Tanzania | 39.8 km | 5,000 m | 5,862 m | 7 |
-| **JMT · John Muir Trail** | North America · United States | 337.0 km | 13,090 m | 4,389 m | 12 |
+| **JMT · John Muir Trail** | North America · United States | 337.0 km | 13,090 m | 4,389 m | 17 |
 | **Inca Trail · Machu Picchu** | South America · Peru | 35.9 km | 2,250 m | 4,199 m | 4 |
 | **O Circuit · Torres del Paine** | South America · Chile | 92.9 km | 2,380 m | 1,176 m | 10 |
-| **Everest Base Camp Trek · Khumbu** | Asia · Nepal | 54.2 km | 3,310 m | 5,308 m | 4 |
+| **Everest Base Camp Trek · Khumbu** | Asia · Nepal | 54.2 km | 3,310 m | 5,308 m | 7 |
 | **Annapurna Circuit · Thorong La** | Asia · Nepal | 248.5 km | 13,150 m | 5,406 m | 13 |
 | **Kumano Kodo · Nakahechi** | Asia · Japan | 78.6 km | 3,340 m | 860 m | 5 |
 | **Milford Track · Fiordland** | Oceania · New Zealand | 53.9 km | 1,290 m | 1,112 m | 4 |
@@ -37,7 +39,7 @@ Trail Atlas is a static, open-data atlas. Every documented trail gets an interac
 | **Australian Alps Walking Track** | Oceania · Australia | 694.2 km | 22,980 m | 2,159 m | 36 |
 | **Kumano Kodo · Kohechi** | Asia · Japan | 66.5 km | 3,070 m | 1,236 m | 4 |
 
-*Distances, ascent, elevation profiles and stage breakdowns are calculated estimates, not official figures. Eight more iconic routes are listed on the atlas roadmap.*
+*Distances, ascent, elevation profiles and stage breakdowns are calculated estimates, not official figures. Six more iconic routes are listed on the atlas roadmap.*
 
 ## What's inside
 
@@ -45,9 +47,9 @@ Trail Atlas is a static, open-data atlas. Every documented trail gets an interac
 - **World Explorer** - every route pinned on one map, with search and filters by continent, country, type and distance.
 - **Route Explorer** - a custom minimalist topographic style: hillshade, muted landcover, subtle labels, 3D terrain.
 - **Elevation profile** - built with D3 and synchronized with the map: hover to follow the trail, select a stage to zoom in.
-- **Stages and statistics** — every route is split into day stages (37 for the GR 11, 36 for the Australian Alps Walking Track, 27 for the Kungsleden, 3–16 for the rest) with distance, estimated time, ascent/descent and difficulty (all calculated); elevation distribution, regional split, highest and lowest points.
-- **Layers** — main trail, variants, stages, refuges, villages, peaks, passes, lakes, rivers, water sources, transport and protected areas, with points of interest compiled for all 22 routes.
-- **A world tour** — Europe (Pyrenees, Alps, Corsica, Dolomites, Iceland, Swedish Lapland), Africa (Kilimanjaro), Asia (Nepal, Japan), Oceania (New Zealand, Tasmania, Australian Alps) and the Americas (Yosemite, Inca Trail, Patagonia).
+- **Stages and statistics** — every route is split into day stages (37 for the GR 11, 41 for the HRP, 36 for the Australian Alps Walking Track, 27 for the Kungsleden, 3–17 for the rest) with distance, estimated time, ascent/descent and difficulty (all calculated); elevation distribution, regional split, highest and lowest points.
+- **Layers** — main trail, variants, stages, refuges, villages, peaks, passes, lakes, rivers, water sources, transport and protected areas, with points of interest compiled for all 24 routes.
+- **A world tour** — Europe (Pyrenees, Alps, Chamonix–Zermatt, Corsica, Dolomites, Iceland, Swedish Lapland), Africa (Kilimanjaro), Asia (Nepal, Japan), Oceania (New Zealand, Tasmania, Australian Alps) and the Americas (Yosemite, Inca Trail, Patagonia).
 - **Light and dark** - a neutral grayscale system where color is reserved for map data and infographics.
 - **Open data** - sources, licences and methods are documented in the interface and in [docs/data.md](docs/data.md).
 

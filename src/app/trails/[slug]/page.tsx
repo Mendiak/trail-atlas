@@ -29,10 +29,16 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!route) return {};
   const description = metaDescription(route);
   const path = `/trails/${slug}`;
+  const image = {
+    url: `/og/trails/${slug}.png`,
+    width: 1200,
+    height: 630,
+    alt: `${route.name} - Trail Atlas`,
+  };
   return {
     title: route.name,
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: absoluteUrl(path) },
     openGraph: {
       title: `${route.name} · ${SITE_NAME}`,
       description,
@@ -41,13 +47,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       type: "article",
       locale: "en_US",
       modifiedTime: route.updatedAt,
-      images: [{ url: "/og-image.png", width: 1200, height: 630, alt: `${route.name} - Trail Atlas` }],
+      images: [image],
     },
     twitter: {
       card: "summary_large_image",
       title: `${route.name} · ${SITE_NAME}`,
       description,
-      images: ["/og-image.png"],
+      images: [image.url],
     },
   };
 }
@@ -79,6 +85,27 @@ export default async function TrailPage({ params }: { params: Promise<Params> })
   }));
   const highPoint = route.highestPoint;
 
+  const firstPublished = route.sources.reduce(
+    (earliest, source) => (source.accessed < earliest ? source.accessed : earliest),
+    route.lastVerified,
+  );
+
+  const trailPlace = {
+    "@type": "TouristAttraction",
+    "@id": `${pageUrl}#place`,
+    name: route.name,
+    description: route.description,
+    url: pageUrl,
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: highPoint.lat,
+      longitude: highPoint.lon,
+      elevation: `${highPoint.elevationM} m`,
+    },
+    containedInPlace: route.countries.map((country) => ({ "@type": "Country", name: country })),
+    touristType: "Hiking",
+  };
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -92,12 +119,22 @@ export default async function TrailPage({ params }: { params: Promise<Params> })
         isPartOf: { "@id": `${SITE_URL}/#website` },
         breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
         about: { "@id": `${pageUrl}#place` },
+        primaryImageOfPage: { "@id": `${pageUrl}#primaryimage` },
+      },
+      {
+        "@type": "ImageObject",
+        "@id": `${pageUrl}#primaryimage`,
+        url: absoluteUrl(`/og/trails/${slug}.png`),
+        width: 1200,
+        height: 630,
+        caption: `${route.name} - Trail Atlas`,
       },
       {
         "@type": "Article",
         "@id": `${pageUrl}#article`,
         headline: route.name,
         description: route.description,
+        datePublished: new Date(`${firstPublished}T00:00:00.000Z`).toISOString(),
         dateModified: route.updatedAt,
         inLanguage: "en",
         mainEntityOfPage: { "@id": `${pageUrl}#webpage` },
@@ -108,15 +145,9 @@ export default async function TrailPage({ params }: { params: Promise<Params> })
         },
         publisher: { "@id": `${SITE_URL}/#organization` },
         about: { "@id": `${pageUrl}#place` },
-        image: absoluteUrl("/og-image.png"),
+        image: { "@id": `${pageUrl}#primaryimage` },
       },
-      {
-        "@type": "Place",
-        "@id": `${pageUrl}#place`,
-        name: route.name,
-        description: route.description,
-        containedInPlace: route.countries.map((country) => ({ "@type": "Country", name: country })),
-      },
+      trailPlace,
       {
         "@type": "BreadcrumbList",
         "@id": `${pageUrl}#breadcrumb`,
@@ -482,6 +513,10 @@ export default async function TrailPage({ params }: { params: Promise<Params> })
             {" · "}
             <Link href="/about" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
               About &amp; methodology
+            </Link>
+            {" · "}
+            <Link href="/privacy" className="underline decoration-line-strong underline-offset-2 hover:text-ink">
+              Privacy &amp; contact
             </Link>
           </p>
         </div>

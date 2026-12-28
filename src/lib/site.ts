@@ -1,10 +1,10 @@
 /**
  * Canonical origin for SEO metadata (canonical tags, Open Graph, sitemap,
  * JSON-LD). Set NEXT_PUBLIC_SITE_URL at build time to the production origin,
- * e.g. NEXT_PUBLIC_SITE_URL=https://trail-atlas.vercel.app
+ * e.g. NEXT_PUBLIC_SITE_URL=https://trailatlas.vercel.app
  */
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://trail-atlas.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://trailatlas.vercel.app"
 ).replace(/\/+$/, "");
 
 export const SITE_NAME = "Trail Atlas";

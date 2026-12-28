@@ -41,6 +41,7 @@ yarn-error.log*
 next-env.d.ts
 
 # generated data pipeline artifacts (public/data is committed)
+/data/
 /data/raw/
 /data/intermediate/
 /data/*.log
